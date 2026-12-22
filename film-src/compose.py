@@ -9,7 +9,7 @@ Every join is a dissolve while the camera keeps moving, so the motion never stop
 """
 import math, os, sys
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageChops, ImageFilter
 
 W, H = 1920, 1080
 OUT = 'seg/out'
@@ -29,24 +29,29 @@ def view(src, s, cx, cy):
     return src.transform((W, H), Image.AFFINE, (vw / W, 0, x0, 0, vh / H, y0), resample=Image.BICUBIC)
 
 def load(p): return Image.open(p).convert('RGB')
-sky = load('gem/up-sky.png')
+sky = load('gem/up-sky-fixed.png')  # Gemini's clear sky, with the original moon put back in place
 cabin = load('gem/up4-cabin.png')
 room = load('gem/up-room.png')
+skymask = Image.open('gem/sky-mask.png').convert('L')  # open sky only, so the sleigh passes behind the pines
 segA = sorted(os.listdir('seg/a')); segB = sorted(os.listdir('seg/b'))
 fa = lambda i: load(f'seg/a/{segA[i]}').resize((W, H), Image.LANCZOS)
 fb = lambda i: load(f'seg/b/{segB[i]}').resize((W, H), Image.LANCZOS)
 
-# Santa's sleigh sprite: dark silhouette with a faint warm glow so it reads against the night sky
+# Santa's sleigh sprite: a distant silhouette in the night-sky tone, softly blurred like the footage,
+# with a faint cool moonlit rim
 spr = Image.open('gem/sleigh.png').convert('RGBA')
-def sleigh_layer(width_px):
+def sleigh_layer(width_px, bob):
     h = int(spr.height * width_px / spr.width)
-    s = spr.resize((int(width_px), h), Image.LANCZOS)
-    a = s.split()[3]
-    glow = Image.new('RGBA', (s.width + 40, s.height + 40), (0, 0, 0, 0))
-    ga = Image.new('L', glow.size, 0); ga.paste(a, (20, 20)); ga = ga.filter(ImageFilter.GaussianBlur(9)).point(lambda v: int(v * 0.55))
-    glow = Image.merge('RGBA', (Image.new('L', glow.size, 255), Image.new('L', glow.size, 214), Image.new('L', glow.size, 140), ga))
-    glow.alpha_composite(s, (20, 20))
-    return glow
+    a = spr.split()[3].resize((int(width_px), h), Image.LANCZOS)
+    a = a.filter(ImageFilter.GaussianBlur(0.9))
+    a = a.transform(a.size, Image.AFFINE, (1, 0, 0, 0, 1, bob), resample=Image.BICUBIC)
+    pad = 24
+    rim = Image.new('L', (a.width + pad * 2, a.height + pad * 2), 0); rim.paste(a, (pad, pad))
+    rim = rim.filter(ImageFilter.GaussianBlur(6)).point(lambda v: int(v * 0.22))
+    out = Image.merge('RGBA', (Image.new('L', rim.size, 170), Image.new('L', rim.size, 196), Image.new('L', rim.size, 235), rim))
+    body = Image.merge('RGBA', (Image.new('L', a.size, 12), Image.new('L', a.size, 20), Image.new('L', a.size, 40), a.point(lambda v: int(v * 0.88))))
+    out.alpha_composite(body, (pad, pad))
+    return out
 
 frames = []
 n = 0
@@ -55,42 +60,38 @@ def emit(img):
     n += 1
     img.save(f'{OUT}/f_{n:04d}.png', compress_level=1)
 
-# 1. original: branches part, the moon appears (seg/a 0..65)
-for i in range(0, 66): emit(fa(i))
+# 1. original: branches part, the moon appears (seg/a 0..47)
+for i in range(0, 48): emit(fa(i))
 
-# 2. dissolve into the clear-sky still while the camera keeps drifting forward
-for k in range(18):
-    t = (k + 1) / 19
-    a = fa(min(66 + k // 2, len(segA) - 1))
-    b = view(sky, lerp(1.0, 1.02, t), 0.5, 0.5)
-    emit(Image.blend(a, b, ease(t)))
+# 2. the forest opens: a long dissolve into the clear-sky still (same moon, same place and size),
+#    while the original camera keeps moving; the trees in the sky fade away gradually
+for k in range(48):
+    t = k / 47
+    a_img = fa(min(48 + k, len(segA) - 1))
+    b_img = view(sky, lerp(1.0, 1.01, t), 0.5, 0.5)
+    emit(Image.blend(a_img, b_img, ease(t)))
 
-# 3. clear sky: slow push, Santa's sleigh flies across the moon (moon centre in the still ~ (0.415, 0.145))
+# 3. clear sky: slow push, Santa's sleigh flies across the top of the moon (moon centre in the fixed still (0.4588, 0.1320))
 HOLD = 140
-moon = (0.415, 0.145)
+moon = (0.4588, 0.1320)
 for k in range(HOLD):
     t = k / (HOLD - 1)
     s = lerp(1.02, 1.12, ease(t)); cx, cy = 0.5, lerp(0.5, 0.47, ease(t))
     img = view(sky, s, cx, cy).convert('RGBA')
     # moon position on screen
     mx = ((moon[0] - cx) * s + 0.5) * W; my = ((moon[1] - cy) * s + 0.5) * H
-    p = (t - 0.12) / 0.78  # flight window
+    p = (t - 0.12) / 0.76  # flight window
     if 0 <= p <= 1:
-        sw = W * 0.26
-        x = lerp(-0.25 * W, 1.12 * W, p)
-        y = my + (x - mx) ** 2 / (W * 4.5) - H * 0.02  # gentle arc, crossing the moon
-        lay = sleigh_layer(sw)
-        img.alpha_composite(lay, (int(x - lay.width / 2), int(y - lay.height / 2)))
-        # a fading trail of gold sparkle behind the sleigh
-        dots = Image.new('RGBA', (W, H), (0, 0, 0, 0)); dp = dots.load()
-        rng = np.random.default_rng(k)
-        for d in range(40):
-            dx = x - sw * 0.5 - d * 9 - rng.uniform(0, 6); dy = y + sw * 0.04 + rng.uniform(-10, 10) + (dx - mx) * 0
-            al = int(220 * (1 - d / 40) * rng.uniform(0.4, 1))
-            if 0 <= dx < W - 2 and 0 <= dy < H - 2:
-                for ox in range(2):
-                    for oy in range(2): dp[int(dx) + ox, int(dy) + oy] = (255, 214, 140, al)
-        img.alpha_composite(dots.filter(ImageFilter.GaussianBlur(0.8)))
+        sw = W * lerp(0.12, 0.14, p)  # far away, drawing slightly nearer
+        x = lerp(0.16 * W, 0.8 * W, p)
+        # out from behind the left pines, climbing across the upper edge of the moon, then behind the right pines
+        y = my + lerp(0.005, -0.075, p) * H
+        lay = sleigh_layer(sw, math.sin(k * 0.35) * 1.2)
+        full = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        full.alpha_composite(lay, (int(x - lay.width / 2), int(y - lay.height / 2)))
+        r, g, b_, al = full.split()
+        al = ImageChops.multiply(al, view(skymask, s, cx, cy))
+        img.alpha_composite(Image.merge('RGBA', (r, g, b_, al)))
     emit(img.convert('RGB'))
 
 # 4. walk on: dissolve from the sky into the cabin clearing, both layers moving forward
