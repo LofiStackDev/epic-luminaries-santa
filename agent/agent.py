@@ -20,6 +20,7 @@ import json
 import logging
 import os
 import re
+import ssl
 import time
 from pathlib import Path
 
@@ -53,6 +54,8 @@ logger.setLevel(logging.INFO)
 AGENT_NAME = os.getenv("LIVEKIT_AGENT_NAME", "luminary-voice")
 BRAIN_BASE_URL = os.getenv("BRAIN_BASE_URL", "http://localhost:3000/api/brain/v1")
 BRAIN_API_KEY = os.getenv("BRAIN_API_KEY", "")
+# Lets the worker through the login page of a protected Vercel site.
+VERCEL_BYPASS = os.getenv("VERCEL_PROTECTION_BYPASS", "")
 DATABASE_URL = os.getenv("DATABASE_URL", "")
 STT_MODEL = os.getenv("STT_MODEL", "scribe_v2_realtime")
 DEFAULT_TTS_MODEL = "eleven_flash_v2_5"
@@ -65,9 +68,17 @@ UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 
 
-def _db_dsn() -> str:
+async def _db_connect() -> asyncpg.Connection:
     # asyncpg wants postgresql://; strip query params it does not know.
-    return DATABASE_URL.replace("postgres://", "postgresql://", 1).split("?")[0]
+    dsn = DATABASE_URL.replace("postgres://", "postgresql://", 1).split("?")[0]
+    return await asyncpg.connect(
+        dsn,
+        # The query string held sslmode, so ask for verified TLS here instead.
+        ssl=ssl.create_default_context() if "sslmode=" in DATABASE_URL else None,
+        # Hosted poolers (Neon, Supabase) don't keep prepared statements.
+        statement_cache_size=0,
+        timeout=15,
+    )
 
 
 async def load_persona(conn: asyncpg.Connection, persona_id: str | None, slug: str | None):
@@ -113,11 +124,14 @@ async def entrypoint(ctx: JobContext) -> None:
     persona_id = meta.get("persona_id") or participant.attributes.get("persona_id") or pmeta.get("persona_id")
     slug = meta.get("slug") or participant.attributes.get("persona_slug") or pmeta.get("slug")
 
-    conn = await asyncpg.connect(_db_dsn())
-    persona = await load_persona(conn, persona_id, slug)
+    # Don't hold a connection during the call: a hosted database may go to sleep.
+    conn = await _db_connect()
+    try:
+        persona = await load_persona(conn, persona_id, slug)
+    finally:
+        await conn.close()
     if not persona or not persona["voice_id"]:
         logger.error("no usable persona for job (persona_id=%s slug=%s)", persona_id, slug)
-        await conn.close()
         ctx.shutdown(reason="unknown persona")
         return
 
@@ -132,6 +146,7 @@ async def entrypoint(ctx: JobContext) -> None:
             base_url=BRAIN_BASE_URL,
             api_key=BRAIN_API_KEY,
             max_retries=0,
+            extra_headers={"x-vercel-protection-bypass": VERCEL_BYPASS} if VERCEL_BYPASS else {},
         ),
         tts=elevenlabs.TTS(voice_id=persona["voice_id"], model=persona["tts_model"] or DEFAULT_TTS_MODEL),
         turn_handling=TurnHandlingOptions(
@@ -189,6 +204,7 @@ async def entrypoint(ctx: JobContext) -> None:
             logger.warning("could not read session usage: %s", e)
         stt_basis = stt_seconds or seconds
         cost = stt_basis / 3600 * STT_PRICE_PER_HOUR + tts_chars / 1000 * TTS_PRICE_PER_1K_CHARS
+        conn = await _db_connect()
         try:
             await conn.execute(
                 """INSERT INTO usage_log (persona_id, channel, kind, model, voice_seconds, est_cost_usd, meta)

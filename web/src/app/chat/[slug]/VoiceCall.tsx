@@ -21,7 +21,8 @@ export default function VoiceCall({ persona, onEnd }: Props) {
     () => TokenSource.endpoint(`/api/voice/token?slug=${encodeURIComponent(persona.slug)}`, { method: "POST" }),
     [persona.slug],
   );
-  const session = useSession(tokenSource, { agentConnectTimeoutMilliseconds: 25_000 });
+  // A hosted worker that has gone to sleep needs 10 to 20 seconds to wake up.
+  const session = useSession(tokenSource, { agentConnectTimeoutMilliseconds: 45_000 });
   const agent = useAgent(session);
   const { messages, send } = useSessionMessages(session);
   const mic = useTrackToggle({ source: Track.Source.Microphone, room: session.room });
@@ -162,7 +163,7 @@ export default function VoiceCall({ persona, onEnd }: Props) {
           </button>
         </div>
         <p className="voice-note">
-          {live ? "Just talk, and interrupt whenever you like. The call ends after 30 seconds of silence." : `Calling ${first}. Allow the microphone if your browser asks.`}
+          {live ? "Just talk, and interrupt whenever you like. The call ends after 30 seconds of silence." : `Calling ${first}. This can take up to 30 seconds. Allow the microphone if your browser asks.`}
         </p>
       </main>
     </SessionProvider>

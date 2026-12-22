@@ -1,0 +1,6 @@
+# Only what the image needs. Secrets come from the host, never the image.
+*
+!agent.py
+!pyproject.toml
+!uv.lock
+!Dockerfile

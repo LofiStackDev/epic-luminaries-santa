@@ -208,9 +208,25 @@ Vercel.
 Then push, so the site gets the persona's pictures and clips. After a schema change, run the same command
 with `migrate` first.
 
-The site does not run the voice worker. Calls need `agent/` running somewhere, with the same LiveKit
-project. A hosted worker also needs `BRAIN_BASE_URL` and `DATABASE_URL` set to the online ones, and a way
-past the login page, because `/api/brain` is behind it too.
+### The hosted voice worker
+
+Calls from the site are answered by `agent/`, hosted on LiveKit Cloud in Mumbai (agent id in
+`agent/livekit.toml`). It is registered as `luminary-voice-cloud`; a worker on your PC uses `luminary-voice`,
+so the two never take each other's calls. The site picks one through `LIVEKIT_AGENT_NAME`.
+
+A push to GitHub does not update the worker. After changing `agent/`, run this in `agent/`:
+
+```powershell
+lk agent deploy
+```
+
+`lk agent status` and `lk agent logs` show how it is doing. Its secrets are `ELEVEN_API_KEY`, `BRAIN_API_KEY`,
+`DATABASE_URL` (Neon), `BRAIN_BASE_URL`, `LIVEKIT_AGENT_NAME` and `VERCEL_PROTECTION_BYPASS`, the Vercel token
+that lets it past the site's login. Change them with `lk agent update-secrets --secrets-file <file>`.
+
+The free LiveKit plan allows one hosted worker, 1,000 call minutes a month and 5 calls at once. Past that,
+calls fail instead of costing money. An idle worker goes to sleep, and the next call then waits 10 to 20
+seconds longer.
 
 ## What it costs
 
