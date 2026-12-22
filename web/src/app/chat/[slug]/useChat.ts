@@ -18,6 +18,9 @@ export type Chat = ReturnType<typeof useChat>;
 export function useChat(persona: PersonaView) {
   const [messages, setMessages] = useState<Msg[]>([{ role: "assistant", content: persona.greeting }]);
   const [busy, setBusy] = useState(false);
+  // The name typed on the intro, as something the visitor said. The greeting alone
+  // uses the name too, but then the character often claims not to know it.
+  const [intro, setIntro] = useState<Msg[]>([]);
 
   async function send(text: string) {
     const q = text.trim();
@@ -33,7 +36,7 @@ export function useChat(persona: PersonaView) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           slug: persona.slug,
-          messages: history.filter((m) => !m.error).map(({ role, content }) => ({ role, content })),
+          messages: [...intro, ...history].filter((m) => !m.error).map(({ role, content }) => ({ role, content })),
         }),
       });
       if (!res.ok || !res.body) {
@@ -69,15 +72,21 @@ export function useChat(persona: PersonaView) {
     }
   }
 
+  const started = messages.length > 1;
   return {
     messages,
+    /** What a call should know: the visitor's name and what was said so far. */
+    earlier: started ? [...intro, ...messages] : intro,
     busy,
     /** True once there is more than the opening greeting. */
-    started: messages.length > 1,
+    started,
     cost: messages.reduce((s, m) => s + (m.debug?.total_cost_usd ?? 0), 0),
     send,
-    /** Change the opening greeting, as long as nothing else was said. */
-    greet: (text: string) => setMessages((ms) => (ms.length > 1 ? ms : [{ role: "assistant", content: text }])),
+    /** Greet a visitor who gave a name, as long as nothing else was said. */
+    greet: (name: string, text: string) => {
+      setIntro([{ role: "user", content: `Hello! My name is ${name}.` }]);
+      setMessages((ms) => (ms.length > 1 ? ms : [{ role: "assistant", content: text }]));
+    },
     /** Add what was said on a call, so the visitor can carry on by text. */
     addTranscript: (t: Msg[]) => setMessages((ms) => (ms.length > 1 ? [...ms, ...t] : t)),
   };

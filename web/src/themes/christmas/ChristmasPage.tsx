@@ -62,7 +62,7 @@ export default function ChristmasPage({ persona }: { persona: PersonaView }) {
   const meet = (name: string) => {
     const hello = name && look.hello ? look.hello.replaceAll("{name}", name) : undefined;
     setGreeting(hello);
-    if (hello) chat.greet(hello);
+    if (hello) chat.greet(name, hello);
     try {
       if (name) sessionStorage.setItem(CALLER_KEY, name);
     } catch {} // private mode
@@ -119,7 +119,7 @@ export default function ChristmasPage({ persona }: { persona: PersonaView }) {
       </main>
 
       {phase === "call" && (
-        <Call persona={persona} earlier={chat.messages} greeting={chat.started ? undefined : greeting} onEnd={callEnded} />
+        <Call persona={persona} earlier={chat.earlier} greeting={chat.started ? undefined : greeting} onEnd={callEnded} />
       )}
       {phase === "chat" && (
         <div className="lum chat-room">

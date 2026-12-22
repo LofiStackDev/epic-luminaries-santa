@@ -63,8 +63,9 @@ flowchart LR
 ```
 
 If a call can't start or is cut off, for example because the microphone is blocked, the visitor goes back to the
-screen they called from, with a short message, and there is no farewell. The name is only used in the greeting. It
-stays in the browser until the tab is closed, but it is part of the conversation that is sent to the model.
+screen they called from, with a short message, and there is no farewell. The first name is used
+in the greeting and goes along to the model with the conversation. The page keeps it in the browser until the
+tab is closed.
 
 This look is the `christmas` **theme**. A theme is a complete page that a persona picks by name. A persona without
 one gets the plain cream page: intro with suggested questions, chat and call, and back to the chat after a call.
