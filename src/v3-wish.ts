@@ -125,10 +125,10 @@ export function mountBooks(opts: { still: boolean }) {
  * <name>-960.webp 960 × 540 for phones). If one ever fails to load, that slot falls back to /media/nani.webp.
  */
 const MEMORIALS = [
-  { img: '/media/memorial/grandpa.webp', alt: 'Silhouette of a grandfather', name: "Grandpa's Corner", memories: 32, notes: 4, quote: '“Walk slowly. The good things wait for you.”' },
-  { img: '/media/memorial/grandma.webp', alt: 'Silhouette of a grandmother', name: "Grandma's Corner", memories: 24, notes: 6, quote: '“Cook slowly, and feed whoever comes to the door.”' },
-  { img: '/media/memorial/mum.webp', alt: 'Silhouette of a mother', name: "Mum's Corner", memories: 57, notes: 11, quote: '“Eat first. Then tell me everything.”' },
-  { img: '/media/memorial/sam.webp', alt: 'Silhouette of a young friend', name: "Sam's Corner", memories: 18, notes: 3, quote: '“Last one to the lake buys the coffee.”' },
+  { img: '/media/memorial/grandpa.webp', alt: 'Silhouette of an older man', name: 'A corner for someone wise', memories: 32, notes: 4, quote: '“Walk slowly. The good things wait for you.”' },
+  { img: '/media/memorial/grandma.webp', alt: 'Silhouette of an older woman', name: 'A corner for someone kind', memories: 24, notes: 6, quote: '“Cook slowly, and feed whoever comes to the door.”' },
+  { img: '/media/memorial/mum.webp', alt: 'Silhouette of a woman', name: 'A corner for someone who held you', memories: 57, notes: 11, quote: '“Eat first. Then tell me everything.”' },
+  { img: '/media/memorial/sam.webp', alt: 'Silhouette of a young man', name: 'A corner for someone who made you laugh', memories: 18, notes: 3, quote: '“Last one to the lake buys the coffee.”' },
 ]
 const MEM_FALLBACK = '/media/nani.webp'
 const MEM_EVERY = 5000 // ms each example stays
@@ -219,19 +219,14 @@ export function mountMemorial(opts: { still: boolean }) {
       nextAt = performance.now() + MEM_EVERY * 2
     }),
   )
-  fig.addEventListener('pointerenter', (e) => {
-    if (e.pointerType === 'mouse') held = true
-  })
-  fig.addEventListener('pointerleave', () => {
-    held = false
-    nextAt = Math.max(nextAt, performance.now() + 2000)
-  })
-  fig.addEventListener('focusin', () => (held = true))
+  // it keeps changing on its own (also with reduced motion, where the swap is an instant cut);
+  // only keyboard focus on the dots holds it, so someone choosing with the keyboard isn't overruled
+  fig.addEventListener('focusin', (e) => ((e.target as HTMLElement).matches?.('button') ? (held = true) : null))
   fig.addEventListener('focusout', () => {
     held = false
     nextAt = Math.max(nextAt, performance.now() + 2000)
   })
-  if (!opts.still) {
+  {
     window.setInterval(() => {
       const now = performance.now()
       if (!view.on || document.hidden || held) {
