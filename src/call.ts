@@ -89,8 +89,14 @@ async function setupFilm() {
   // reveal each line of the story as it arrives
   const io = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && e.target.classList.add('seen')), { threshold: 0.35 })
   document.querySelectorAll('.beat, .intro').forEach((el) => io.observe(el))
-  // version 3: the teammate's waving Santa on the intro card
-  if (V3) void import('./scenes/santa').then(({ mountSantaWave }) => mountSantaWave($('lum-portrait'), { reducedMotion: still }))
+  // version 3: the teammate's waving Santa on the intro card, loaded once the film is in
+  // (or after 6 s) so its clips don't compete with the film for bandwidth
+  if (V3) {
+    const filmLoaded = 'loaded' in film ? film.loaded : Promise.resolve()
+    void Promise.race([filmLoaded, new Promise((r) => setTimeout(r, 6000))])
+      .then(() => import('./scenes/santa'))
+      .then(({ mountSantaWave }) => mountSantaWave($('lum-portrait'), { reducedMotion: still }))
+  }
   stage = {
     enter: () => film.playTo(1, 900),
     // step back out of the door and through the forest while the sleigh leaves
