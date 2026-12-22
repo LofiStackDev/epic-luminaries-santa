@@ -13,3 +13,5 @@ blender/*.blend1
 film-src/esr-in
 film-src/esr-out
 film-src/*.txt
+film-src/esr-rest
+film-src/*.png
