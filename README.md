@@ -219,8 +219,8 @@ with `migrate` first. After a change to a persona's voice, greeting or language,
 
 ### The old voice worker
 
-`agent/` is the earlier voice worker, hosted on LiveKit Cloud. The site no longer uses it. It is kept as a
-fallback until calls through ElevenLabs have proven themselves.
+`agent/` is the earlier voice worker for LiveKit Cloud. The hosted copy was deleted on 23 December 2026, and the
+site no longer has the code to call it. The folder is kept for reference only.
 
 ## What it costs
 

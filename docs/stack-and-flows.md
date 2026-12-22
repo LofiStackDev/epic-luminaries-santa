@@ -68,8 +68,8 @@ the request fails with an error.
 | Database | Neon, Singapore, free plan | Docker, `pgvector/pgvector:pg17`, port 54329 |
 | Voice agents | ElevenLabs | The same agents; they always use the online brain |
 
-The site address is https://epic-luminaries-three.vercel.app. The earlier voice worker is still hosted on
-LiveKit Cloud as a fallback, but the site no longer uses it.
+The site address is https://epic-luminaries-three.vercel.app. The earlier voice worker on LiveKit
+Cloud was deleted on 23 December 2026.
 
 ### Where to look in the code
 

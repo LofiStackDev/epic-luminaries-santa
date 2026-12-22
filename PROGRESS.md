@@ -27,10 +27,6 @@ npm install
 npm run migrate                      # creates tables (idempotent)
 npm run ingest                       # all personas in content/ (idempotent)
 npm run dev                          # http://localhost:3000/chat/santa
-cd ..\agent
-uv sync
-uv run agent.py download-files       # once: VAD / turn-detector model files
-uv run agent.py dev                  # voice worker
 ```
 
 Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk-preview.ts santa` (from `web/`). Live brain check, with the dev server running: `npx tsx scripts/dev/brain-live.ts` (about $0.002).
@@ -57,10 +53,10 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
   - Brain: recalls a name from the conversation sent along, in English and Bengali; ignores junk.
   - Silence: ElevenLabs hung up 30 s after the greeting ended.
 - **Online test on 2026-12-23** with our brain behind the agent: English, Bengali and Spanish in one scripted call, each
-  answered in the same language. Answers began 3.6, 3.3 and 2.9 s after the caller stopped. A real microphone has not
-  been tested yet.
+  answered in the same language. Answers began 3.6, 3.3 and 2.9 s after the caller stopped.
 - ElevenLabs' agent search by name returned nothing for exact names, so `voice-agents` goes through the whole list.
-- Sections below that describe LiveKit are about the earlier worker in `agent/`, kept as a fallback for now.
+- **Confirmed by the user on 2026-12-23:** a real call works. The hosted LiveKit worker was then deleted. `agent/` stays for
+  reference, and sections below that describe LiveKit are about that earlier worker.
 
 ## Decisions and defaults (from current provider docs, checked 2026-12-21)
 
@@ -116,7 +112,7 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 - **Prompt cache:** an identical repeated request hit the cache (2147 of 2150 tokens). OpenAI needs at least 1,024 tokens to cache, and the fixed prefix is a little under that (about 930 tokens), so follow-up turns in a chat got 0 cached tokens (seen in the browser test). Cost effect today is about $0.0001 per message.
 - The reference repo has no license file. Its artwork, clips and code are reused here on the assumption that Epic Luminaries owns it; confirm before a public launch.
 - Vercel: the build copies persona media from `content/`, which sits outside `web/`. Keep "Include source files outside of the Root Directory" on.
-- **Going public:** the Vercel login is what protects the OpenAI, ElevenLabs and LiveKit credit. The rate limits on chat and voice tokens are in memory and per server instance. Add shared limits before removing the login.
+- **Going public:** the Vercel login is what protects the OpenAI and ElevenLabs credit. The rate limits on chat and voice tokens are in memory and per server instance. Add shared limits before removing the login.
 - **Site unreachable at times from this PC:** on 2026-12-23 two of the addresses that DNS gives for the Vercel site (64.29.17.131 and 216.198.79.131) did not answer from this network, while others did. When DNS hands those out, the site does not load here. This probably also explains the Chrome timeouts on 2026-12-22. Cause not found.
 
 ## Next
