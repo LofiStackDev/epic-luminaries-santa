@@ -4,8 +4,7 @@ Chat with AI personas by text or voice. Every persona shares one LLM and one
 vector index. A persona is only data: a folder in `content/` that becomes a
 database row plus knowledge chunks. Adding one needs no code change.
 
-Included personas: **Santa Claus** (`santa`) and **Odessa Quill** (`odessa-quill`),
-a fictional lighthouse keeper.
+Included persona: **Santa Claus** (`santa`).
 
 See [PROGRESS.md](PROGRESS.md) for what has been tested, decisions and open risks.
 
@@ -63,7 +62,8 @@ You need Docker and Node.js.
    npm run dev
    ```
 
-3. Open http://localhost:3000.
+3. Open http://localhost:3000/chat/santa. There is no home page: `/` goes to Santa (set in
+   `web/next.config.ts`), and every other persona is at `/chat/<slug>`.
 4. For calls, give the persona a voice and an agent (next two sections).
 
 The Call button only appears for personas that have both.
@@ -256,5 +256,5 @@ From `web/`:
 | `npm run typecheck`, `npm run lint` | nothing |
 | `npx tsx scripts/dev/unit-checks.ts` | nothing |
 | `npx tsx scripts/dev/brain-live.ts` | dev server and OpenAI key, about $0.002 |
-| `npx tsx scripts/dev/persona-isolation.ts` | dev server and OpenAI key, about $0.001 |
+| `npx tsx scripts/dev/persona-isolation.ts` | dev server, OpenAI key and the test persona in the **local** database (command at the top of the file), about $0.002 |
 

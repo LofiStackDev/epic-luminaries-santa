@@ -1,5 +1,8 @@
 // Live check that personas share one index but never see each other's notes.
-// Needs `npm run dev`, both personas ingested, and API keys. Costs about $0.002.
+// Needs `npm run dev`, API keys, and both personas in the local database. The second
+// one is a test persona that the site doesn't have. From web/, in PowerShell:
+//   $env:CONTENT_DIR="scripts/dev/content"; npm run ingest; $env:CONTENT_DIR=""
+// Costs about $0.002.
 // Usage: npx tsx scripts/dev/persona-isolation.ts
 import "../load-env";
 import assert from "node:assert/strict";

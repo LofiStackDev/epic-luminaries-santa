@@ -4,8 +4,8 @@ How the prototype is built and what happens on each request. Written from the co
 after calls moved from our own LiveKit worker to ElevenLabs agents.
 The same document as a PDF: [stack-and-flows.pdf](stack-and-flows.pdf).
 
-Epic Luminaries lets people talk with AI characters by text or by voice. Two exist today: Santa Claus, who
-speaks many languages, and Odessa Quill, a fictional lighthouse keeper with text chat only.
+Epic Luminaries lets people talk with AI characters by text or by voice. One exists today: Santa Claus, who
+speaks many languages. The site's address opens his page.
 
 Every character shares one language model, one search index and one code base. A character (a **persona**) is
 only data: a content folder that becomes a database row and a set of searchable passages. Adding one needs no

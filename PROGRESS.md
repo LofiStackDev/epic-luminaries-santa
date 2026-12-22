@@ -96,6 +96,10 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 - **Python:** system Python 3.14 (uv's managed Python download failed on this machine). Silero/turn-detector support <3.15.
 - **Docker:** pgvector image `pgvector/pgvector:pg17` on host port 54329.
 
+- **No home page (removed 2026-12-23 at the user's request).** `/` redirects to `/chat/santa`.
+- **Odessa Quill removed from the site (2026-12-23, at the user's request).** She is now only a test persona, in
+  `web/scripts/dev/content`, so the persona isolation check still has a second persona. Never ingest that folder online.
+
 ## Open questions / risks
 
 - **ElevenLabs Starter plan** (since 2026-12-23): 75 call minutes and 30,000 credits a month. When they run out,

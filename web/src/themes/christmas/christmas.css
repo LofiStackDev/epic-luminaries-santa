@@ -1,7 +1,7 @@
 /* Christmas theme: a red page with white snow, pine green and gold. Candy-cane
    edges, a garland with string lights, falling snow and a North Pole scene. */
 
-.lum[data-theme="christmas"], .lum-tile[data-theme="christmas"] {
+.lum[data-theme="christmas"] {
   --surface: rgba(80, 0, 10, .35);
   --raised: rgba(255, 255, 255, .16);
   --line: rgba(255, 255, 255, .2);
