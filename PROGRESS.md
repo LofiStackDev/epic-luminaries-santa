@@ -12,7 +12,7 @@ Running log for the Epic Luminaries prototype. Newest status first.
 | 4. Voice | done | live (2026-12-22): worker runs on native Windows; token route returns 201/404/400 as designed; `agent/tests/live_call.py` passes with a scripted caller (greeting, spoken answer, interruption in about 0.9 s, transcripts, hang-up after 30.5 s of silence, usage_log row). Browser call in Chrome also works, with Soundpad playing the caller's lines: live transcript, spoken answer, interruption, hang-up button. |
 | 5. Second persona + README | done | `odessa-quill` added with a content folder only; `scripts/dev/persona-isolation.ts` passes (neither persona retrieves the other's notes). README written. |
 | 6. UI from `epic-luminaries-santa` | done | 2026-12-22, in the browser: Santa and Odessa text chat with the debug panel, home page, calls in Chrome (typed question, mute, End call, denied microphone, 30 s silence hang-up), phone width. Typecheck, lint and `next build` pass. |
-| 7. Vercel | text chat done | 2026-12-22: live at https://epic-luminaries-three.vercel.app behind Vercel login, with a free Neon database. Tested online: pages, clips, chat with both personas, AI disclosure, voice token (201/404), 401 on a bad brain key. Calls from the online site are not tested. |
+| 7. Vercel + LiveKit Cloud | done | 2026-12-22: live at https://epic-luminaries-three.vercel.app behind Vercel login, with a free Neon database. Tested online: pages, clips, chat with both personas, AI disclosure, voice token (201/404), 401 on a bad brain key. The voice worker is hosted on LiveKit Cloud (Mumbai, free plan). Scripted call through the live site: greeting 3.2 s, answers 5.3 s and 3.2 s, interruption 0.6 s, hang-up after 31 s of silence, usage logged in Neon. Chrome call from the live site: greeting about 6 s after the click, typed question answered, End call works. Waking a sleeping worker is not tested. |
 
 ## Blocked on (needs the user)
 
@@ -85,5 +85,4 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 
 ## Next
 
-1. Host the voice worker so online calls work without this PC.
-2. Replace the stock voice: `npm run voice -- santa <voice_id>`, then `npm run ingest -- santa`.
+1. Replace the stock voice: `npm run voice -- santa <voice_id>`, then `npm run ingest -- santa`.
