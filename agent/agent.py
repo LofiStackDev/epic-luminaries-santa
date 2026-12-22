@@ -48,6 +48,7 @@ from livekit.agents import (  # noqa: E402
     UserStateChangedEvent,
     cli,
     inference,
+    llm,
 )
 from livekit.plugins import elevenlabs, openai, silero  # noqa: E402
 
@@ -68,6 +69,12 @@ STT_PRICE_PER_HOUR = float(os.getenv("STT_PRICE_PER_HOUR", "0.22"))
 TTS_PRICE_PER_1K_CHARS = float(os.getenv("TTS_PRICE_PER_1K_CHARS", "0.04"))
 
 STAGES = ("transcription_delay", "end_of_turn_delay", "llm_node_ttft", "llm_node_ttfs", "tts_node_ttfb", "e2e_latency")
+
+# The web page sends the conversation so far on this topic when a call starts.
+HISTORY_TOPIC = "luminary.history"
+HISTORY_MAX = 60  # messages
+HISTORY_CHARS = 1000  # per message
+HISTORY_BYTES = 300_000  # give up on anything larger
 
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
@@ -103,9 +110,10 @@ async def load_persona(conn: asyncpg.Connection, persona_id: str | None, slug: s
     return None
 
 
-async def warm_brain(slug: str) -> None:
+async def warm_brain(slug: str, history: list[dict] | None = None) -> None:
     """Wake the brain while the greeting plays, so the first answer isn't slowed
-    by a sleeping site or database, or by an uncached prompt. Costs one tiny reply."""
+    by a sleeping site or database, or by an uncached prompt. Costs one tiny reply.
+    With history, a long one also gets its summary made before the caller speaks."""
     started = time.monotonic()
     headers = {"Authorization": f"Bearer {BRAIN_API_KEY}"}
     if VERCEL_BYPASS:
@@ -113,7 +121,7 @@ async def warm_brain(slug: str) -> None:
     body = {
         "model": f"persona:{slug}:voice",
         # A real question, so the knowledge search is woken too.
-        "messages": [{"role": "user", "content": "What stories can you tell me?"}],
+        "messages": [*(history or []), {"role": "user", "content": "What stories can you tell me?"}],
         "max_tokens": 16,
     }
     try:
@@ -132,6 +140,35 @@ def _parse_meta(raw: str | None) -> dict:
         return {}
 
 
+def parse_history(raw: str) -> list[dict]:
+    """The page's earlier messages, cleaned. They come from the browser, so keep
+    only the two chat roles and cap the size, as the text chat does."""
+    try:
+        items = json.loads(raw)
+    except json.JSONDecodeError:
+        return []
+    if not isinstance(items, list):
+        return []
+    out = []
+    for m in items[-HISTORY_MAX:]:
+        if not isinstance(m, dict) or m.get("role") not in ("user", "assistant"):
+            continue
+        content = m.get("content")
+        if isinstance(content, str) and content.strip():
+            out.append({"role": m["role"], "content": content.strip()[:HISTORY_CHARS]})
+    return out
+
+
+async def add_history(agent: Agent, history: list[dict]) -> None:
+    """Put earlier messages in front of what has been said in this call."""
+    chat_ctx = agent.chat_ctx.copy()
+    # Messages are ordered by time, so date these before anything in the call.
+    start = min((i.created_at for i in chat_ctx.items), default=time.time()) - 3600
+    for n, m in enumerate(history):
+        chat_ctx.insert(llm.ChatMessage(role=m["role"], content=[m["content"]], created_at=start + n))
+    await agent.update_chat_ctx(chat_ctx)
+
+
 def prewarm(proc: JobProcess) -> None:
     proc.userdata["vad"] = silero.VAD.load()
 
@@ -142,6 +179,34 @@ server.setup_fnc = prewarm
 
 @server.rtc_session(agent_name=AGENT_NAME)
 async def entrypoint(ctx: JobContext) -> None:
+    # The brain owns the persona prompt; these instructions are not used by it.
+    agent = Agent(instructions="Persona instructions are supplied by the brain endpoint.")
+    background: set[asyncio.Task] = set()
+    persona = None
+
+    def in_background(coro) -> None:
+        task = asyncio.create_task(coro)
+        background.add(task)
+        task.add_done_callback(background.discard)
+
+    async def receive_history(reader) -> None:
+        raw = ""
+        async for part in reader:
+            raw += part
+            if len(raw) > HISTORY_BYTES:
+                logger.warning("earlier conversation ignored: too long")
+                return
+        history = parse_history(raw)
+        if not history:
+            return
+        await add_history(agent, history)
+        # Count only: never log the words.
+        logger.info("earlier conversation added: %d messages", len(history))
+        if persona:
+            await warm_brain(persona["slug"], history)
+
+    # Listen before joining, so nothing the page sends is missed.
+    ctx.room.register_text_stream_handler(HISTORY_TOPIC, lambda reader, _who: in_background(receive_history(reader)))
     await ctx.connect()
     participant = await ctx.wait_for_participant()
 
@@ -164,7 +229,7 @@ async def entrypoint(ctx: JobContext) -> None:
 
     logger.info("call started: persona=%s room=%s", persona["slug"], ctx.room.name)
     # "multi" lets the speech recognizer work out the language of every sentence.
-    warm_up = asyncio.create_task(warm_brain(persona["slug"]))
+    in_background(warm_brain(persona["slug"]))
     language = (persona["language"] or "en").split("-")[0]
     multilingual = language == "multi"
 
@@ -263,16 +328,16 @@ async def entrypoint(ctx: JobContext) -> None:
         finally:
             await conn.close()
 
-    async def stop_warm_up() -> None:
-        warm_up.cancel()
+    async def stop_background() -> None:
+        for task in list(background):
+            task.cancel()
 
-    ctx.add_shutdown_callback(stop_warm_up)
+    ctx.add_shutdown_callback(stop_background)
     ctx.add_shutdown_callback(log_call)
 
     await session.start(
         room=ctx.room,
-        # The brain owns the persona prompt; these instructions are not used by it.
-        agent=Agent(instructions="Persona instructions are supplied by the brain endpoint."),
+        agent=agent,
         # Callers may be children: never upload call audio, transcripts or logs
         # to LiveKit Cloud, whatever the project's recording setting says.
         record=False,

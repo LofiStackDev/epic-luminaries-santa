@@ -8,14 +8,21 @@ import Portrait from "@/components/Portrait";
 import { firstName, type PersonaView } from "@/lib/appearance";
 import type { Msg } from "./useChat";
 
+// The voice worker listens on this topic (HISTORY_TOPIC in agent/agent.py).
+const HISTORY_TOPIC = "luminary.history";
+const HISTORY_MAX = 60; // messages
+const HISTORY_CHARS = 1000; // per message; longer replies are rare
+
 type Props = {
   persona: PersonaView;
+  /** The conversation on this page so far, so the character still knows it. */
+  earlier: Msg[];
   /** Runs once, with what was said and, if the call failed, why. */
   onEnd: (transcript: Msg[], reason?: string) => void;
 };
 
 /** A call that starts when this mounts and ends when it unmounts. */
-export default function VoiceCall({ persona, onEnd }: Props) {
+export default function VoiceCall({ persona, earlier, onEnd }: Props) {
   // A new token source per call => a new room => a fresh agent dispatch.
   const tokenSource = useMemo(
     () => TokenSource.endpoint(`/api/voice/token?slug=${encodeURIComponent(persona.slug)}`, { method: "POST" }),
@@ -31,6 +38,7 @@ export default function VoiceCall({ persona, onEnd }: Props) {
   const begun = useRef(false);
   const joined = useRef(false);
   const over = useRef(false);
+  const briefed = useRef(false);
   const first = firstName(persona.name);
 
   const lines = messages.map((m): Msg => ({
@@ -97,6 +105,25 @@ export default function VoiceCall({ persona, onEnd }: Props) {
   }, [agent.state]);
 
   const live = agent.state === "listening" || agent.state === "thinking" || agent.state === "speaking";
+
+  // Hand over the earlier conversation once, while the greeting plays. It goes
+  // straight to the agent in this call and is not stored.
+  const brief = useEffectEvent(() => {
+    if (briefed.current) return;
+    briefed.current = true;
+    if (!earlier.some((m) => m.role === "user")) return;
+    const history = earlier
+      .filter((m) => !m.error && !m.pending && m.content.trim())
+      .slice(-HISTORY_MAX)
+      .map((m) => ({ role: m.role, content: m.content.slice(0, HISTORY_CHARS) }));
+    session.room.localParticipant
+      .sendText(JSON.stringify(history), { topic: HISTORY_TOPIC })
+      .catch((e: Error) => console.warn("Could not pass on the earlier conversation:", e.message));
+  });
+  useEffect(() => {
+    if (live) brief();
+  }, [live]);
+
   const label = live ? { listening: "Listening", thinking: "Thinking", speaking: "Speaking" }[agent.state as "listening"] : "Ringing";
 
   return (

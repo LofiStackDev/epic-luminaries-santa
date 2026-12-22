@@ -43,7 +43,7 @@ export default function ChatClient({ persona }: { persona: PersonaView }) {
       <Topbar tag={look.tag}>{phase === "intro" && theme?.Music && <theme.Music />}</Topbar>
       {phase === "intro" && <Intro persona={persona} notice={notice} onAsk={ask} onCall={call} />}
       {phase === "chat" && <Conversation persona={persona} chat={chat} notice={notice} onAsk={ask} onCall={call} />}
-      {phase === "call" && <VoiceCall persona={persona} onEnd={callEnded} />}
+      {phase === "call" && <VoiceCall persona={persona} earlier={chat.messages} onEnd={callEnded} />}
     </div>
   );
 }
