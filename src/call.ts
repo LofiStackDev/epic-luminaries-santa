@@ -1,5 +1,6 @@
 import './styles/base.css'
 import './styles/call.css'
+import './styles/v3-call.css'
 import { gsap } from 'gsap'
 import { GL, INTRO, THEME, V3, deviceTier, prefersReducedMotion } from './theme'
 import { createOrb, type Orb, type OrbMode } from './scenes/orb'
@@ -60,19 +61,25 @@ let filmScroll: (() => void) | null = null
 
 async function setupFilm() {
   body.classList.add('is-film')
-  const { createFilm } = await import('./scenes/film')
-  const film = createFilm($<HTMLCanvasElement>('film'), {
-    reducedMotion: still,
-    base: V3 ? '/film3' : '/film',
-    smooth: V3,
-    onProgress: (p) => (sceneProgress = Math.max(sceneProgress, p)),
-  })
   const story = $('film-story')
+  // version 3: an all-keyframe video scrubbed by GSAP ScrollTrigger; versions 4: canvas frames
+  const film = V3
+    ? (await import('./scenes/film-video')).createFilmVideo($<HTMLVideoElement>('film-video'), {
+        reducedMotion: still,
+        trigger: story,
+        endTrigger: intro,
+        onProgress: (p) => (sceneProgress = Math.max(sceneProgress, p)),
+      })
+    : (await import('./scenes/film')).createFilm($<HTMLCanvasElement>('film'), {
+        reducedMotion: still,
+        base: '/film',
+        onProgress: (p) => (sceneProgress = Math.max(sceneProgress, p)),
+      })
   // the film runs from the top of the story to the moment the call form fills the screen
   const onScroll = () => {
     const start = story.offsetTop
     const end = intro.offsetTop + intro.offsetHeight - innerHeight
-    film.setTarget((scrollY - start) / Math.max(1, end - start))
+    if (!V3) film.setTarget((scrollY - start) / Math.max(1, end - start))
     body.classList.toggle('film-done', scrollY > end - innerHeight * 0.35)
   }
   window.addEventListener('scroll', onScroll, { passive: true })
@@ -82,6 +89,8 @@ async function setupFilm() {
   // reveal each line of the story as it arrives
   const io = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && e.target.classList.add('seen')), { threshold: 0.35 })
   document.querySelectorAll('.beat, .intro').forEach((el) => io.observe(el))
+  // version 3: the teammate's waving Santa on the intro card
+  if (V3) void import('./scenes/santa').then(({ mountSantaWave }) => mountSantaWave($('lum-portrait'), { reducedMotion: still }))
   stage = {
     enter: () => film.playTo(1, 900),
     // step back out of the door and through the forest while the sleigh leaves
@@ -145,7 +154,7 @@ if (!V3) {
   requestAnimationFrame(step)
 }
 
-function enterSite(withSound: boolean) {
+async function enterSite(withSound: boolean) {
   window.Jingle?.setEnabled(withSound)
   body.dataset.phase = 'intro'
   const tl = gsap.timeline()
@@ -154,14 +163,24 @@ function enterSite(withSound: boolean) {
     window.scrollTo(0, 0)
     document.documentElement.classList.remove('locked')
     if (!still) {
-      lenis = V3 ? new Lenis({ lerp: 0.085, wheelMultiplier: 0.65, touchMultiplier: 1.1 }) : new Lenis({ lerp: 0.075, wheelMultiplier: 0.8 })
-      // the film reads Lenis's smoothed position in the same frame it moves, so they never drift apart
-      if (V3) lenis.on('scroll', () => filmScroll?.())
-      const raf = (time: number) => {
-        lenis?.raf(time)
+      if (V3) {
+        // ESAM recipe: Lenis on GSAP's ticker, ScrollTrigger updated from Lenis, one shared frame loop
+        const { ScrollTrigger } = await import('gsap/ScrollTrigger')
+        lenis = new Lenis({ lerp: 0.08, wheelMultiplier: 0.9 })
+        lenis.on('scroll', () => {
+          ScrollTrigger.update()
+          filmScroll?.()
+        })
+        gsap.ticker.add((time) => lenis?.raf(time * 1000))
+        gsap.ticker.lagSmoothing(0)
+      } else {
+        lenis = new Lenis({ lerp: 0.075, wheelMultiplier: 0.8 })
+        const raf = (time: number) => {
+          lenis?.raf(time)
+          requestAnimationFrame(raf)
+        }
         requestAnimationFrame(raf)
       }
-      requestAnimationFrame(raf)
       tl.from('.topbar', { y: -16, autoAlpha: 0, duration: 0.7, ease: 'power3.out' }, '-=0.35')
     }
     return

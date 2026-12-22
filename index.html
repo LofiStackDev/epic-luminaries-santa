@@ -35,6 +35,7 @@
   <!-- The 3D cottage: the whole page lives inside this night -->
   <canvas id="house" class="house-canvas" aria-hidden="true"></canvas>
   <canvas id="film" class="film-canvas" aria-hidden="true"></canvas>
+  <video id="film-video" class="film-video" muted playsinline preload="auto" aria-hidden="true"></video>
   <div class="veil" aria-hidden="true"></div>
 
   <!-- Loader: an ink cottage draws itself while the scene builds -->
@@ -122,6 +123,16 @@
       </form>
       <p class="fine">Free, one minute, best in Chrome or Edge with your microphone on.</p>
       <p class="fine fine-safe">Santa is an AI character made by Epic Luminaries and never asks for personal details. Grown-ups, please stay close to little ones.</p>
+      <aside class="lum-card" id="lum-card" aria-label="Santa Claus, guest luminary">
+        <span class="lum-holly" aria-hidden="true"></span>
+        <div class="lum-portrait" id="lum-portrait"></div>
+        <div class="lum-body">
+          <p class="lum-meta">Guest luminary · North Pole</p>
+          <p class="lum-name">Santa Claus</p>
+          <p class="lum-epithet">Keeper of the Nice List</p>
+          <p class="lum-quote">“Ask me about the elves, the reindeer or the wish at the top of your list.”</p>
+        </div>
+      </aside>
     </section>
 
     <!-- 2. Inside: the call -->
@@ -137,6 +148,7 @@
           <circle class="ring-fill" id="ring" cx="50" cy="50" r="48" pathLength="100" />
         </svg>
         <div class="orb" id="orb" aria-hidden="true"></div>
+        <svg class="bow" viewBox="0 0 120 60" aria-hidden="true"><path d="M60 30 C 40 6, 8 4, 6 22 C 4 38, 34 40, 60 30 Z" fill="#c8102e"/><path d="M60 30 C 80 6, 112 4, 114 22 C 116 38, 86 40, 60 30 Z" fill="#c8102e"/><path d="M60 30 C 48 34, 40 50, 34 58 L 46 56 L 52 46 Z" fill="#a10c24"/><path d="M60 30 C 72 34, 80 50, 86 58 L 74 56 L 68 46 Z" fill="#a10c24"/><circle cx="60" cy="30" r="9" fill="#e2223f"/><path d="M14 20 C 26 14, 42 18, 54 28" stroke="#ff8a96" stroke-width="2" fill="none" opacity=".6"/></svg>
       </div>
 
       <div class="captions" aria-live="polite">

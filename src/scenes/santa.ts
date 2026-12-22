@@ -12,7 +12,7 @@ export type SantaVideo = {
   dispose(): void
 }
 
-const SRC = { idle: '/media/santa-idle.mp4', talk: '/media/santa-talk.mp4' }
+const SRC = { idle: '/media/santa-idle.mp4', talk: '/media/santa-talk.mp4', wave: '/media/santa-wave.mp4' }
 const POSTER = '/media/santa-poster.jpg'
 const XFADE = 0.45 // seconds the two copies overlap at the loop point
 
@@ -134,6 +134,30 @@ export function createSantaVideo(host: HTMLElement, opts: { reducedMotion: boole
       idle.stop()
       talk.stop()
       wrap.remove()
+    },
+  }
+}
+
+/** The home card: Santa waving hello, looping seamlessly (the teammate's santa-wave clip). */
+export function mountSantaWave(host: HTMLElement, opts: { reducedMotion: boolean }) {
+  const wrap = document.createElement('div')
+  wrap.className = 'santa-video'
+  const wave = seamless('wave')
+  wrap.append(wave.box)
+  host.appendChild(wrap)
+  wave.first.addEventListener(
+    'loadeddata',
+    () => {
+      host.classList.add('has-video')
+      if (!opts.reducedMotion) wave.start()
+    },
+    { once: true },
+  )
+  wave.first.addEventListener('error', () => wrap.remove(), { once: true })
+  return {
+    setActive(on: boolean) {
+      if (opts.reducedMotion) return
+      on ? wave.start() : wave.stop()
     },
   }
 }

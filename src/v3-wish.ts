@@ -1,12 +1,11 @@
 import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
 /*
  * Version 3 only, page two (see wishlist.ts: everything here runs behind `if (V3)`).
  *  - the teammate's Christmas night around the page: snowfall (public/v3/sky.js) and the garland,
  *    string lights, sleigh, ornaments and North Pole scene (public/v3/scene.js)
  *  - "Read the holy books": four identical floating books that take turns opening, in one panel
- *  - "Memorial Corner": Nani's portrait in a gold frame, with a slot for a looping video
+ *  - "Memorial Corner": four example memorials (backlit silhouettes) that take turns in a gold frame
  */
 
 const el = (tag: string, cls: string, attrs: Record<string, string> = {}) => {
@@ -119,61 +118,137 @@ export function mountBooks(opts: { still: boolean }) {
   }
 }
 
-/* ---------- 03: Nani ---------- */
-const NANI_VIDEO = '/media/nani-idle.mp4'
+/* ---------- 03: Memorial Corner, a rotating set of example memorials ---------- */
+/*
+ * The person remembered can be anyone: four example memorials take turns, each a softly backlit
+ * silhouette in the gold frame. Images live in public/media/memorial/ (16:9: <name>.webp 1344 × 756 and
+ * <name>-960.webp 960 × 540 for phones). If one ever fails to load, that slot falls back to /media/nani.webp.
+ */
+const MEMORIALS = [
+  { img: '/media/memorial/grandpa.webp', alt: 'Silhouette of a grandfather', name: "Grandpa's Corner", memories: 32, notes: 4, quote: '“Walk slowly. The good things wait for you.”' },
+  { img: '/media/memorial/grandma.webp', alt: 'Silhouette of a grandmother', name: "Grandma's Corner", memories: 24, notes: 6, quote: '“Cook slowly, and feed whoever comes to the door.”' },
+  { img: '/media/memorial/mum.webp', alt: 'Silhouette of a mother', name: "Mum's Corner", memories: 57, notes: 11, quote: '“Eat first. Then tell me everything.”' },
+  { img: '/media/memorial/sam.webp', alt: 'Silhouette of a young friend', name: "Sam's Corner", memories: 18, notes: 3, quote: '“Last one to the lake buys the coffee.”' },
+]
+const MEM_FALLBACK = '/media/nani.webp'
+const MEM_EVERY = 5000 // ms each example stays
+const MEM_TEXT_FADE = 450 // ms, text out, then in
 
-export function mountNani(opts: { still: boolean }) {
+export function mountMemorial(opts: { still: boolean }) {
   const fig = document.querySelector<HTMLElement>('#memorial .art')
-  const tpl = document.getElementById('v3-nani') as HTMLTemplateElement | null
-  if (!fig || !tpl) return
-  fig.setAttribute('aria-label', "Example memorial: Nani's Corner")
-  const frame = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement
+  if (!fig) return
+  fig.classList.add('art-mem3')
+  fig.setAttribute('aria-label', 'Example memorials: four people someone might remember, shown one at a time')
+
+  const frame = el('div', 'mem-frame')
+  frame.innerHTML = `<div class="mem-media"><div class="mem-move">${MEMORIALS.map(
+    (m, i) =>
+      `<img class="mem-slide${i === 0 ? ' is-on' : ''}" src="${m.img}" srcset="${m.img.replace('.webp', '-960.webp')} 960w, ${m.img} 1344w" sizes="(max-width: 640px) 92vw, (max-width: 1024px) 680px, 600px" width="1344" height="756" alt="${m.alt}" ${i === 0 ? '' : 'aria-hidden="true" loading="lazy" '}decoding="async" />`,
+  ).join('')}</div></div><span class="mem-glow" aria-hidden="true"></span>
+    <div class="mem-dots" role="group" aria-label="Example memorials">${MEMORIALS.map(
+      (m, i) => `<button type="button" aria-pressed="${i === 0}" aria-label="Show example: ${m.name}"><i aria-hidden="true"></i></button>`,
+    ).join('')}</div>`
   fig.querySelector('.voice-photo')?.replaceWith(frame)
+
+  // safety net only: a picture that fails to load falls back to the old portrait
+  const slides = Array.from(frame.querySelectorAll<HTMLImageElement>('.mem-slide'))
+  slides.forEach((img) =>
+    img.addEventListener('error', () => {
+      if (img.src.endsWith(MEM_FALLBACK)) return
+      img.removeAttribute('srcset')
+      img.src = MEM_FALLBACK
+    }),
+  )
+  const dots = Array.from(frame.querySelectorAll<HTMLButtonElement>('.mem-dots button'))
+
   // a small wave in the voice-note pill (it moves only while the example plays)
   const wave = el('span', 'vn-wave', { 'aria-hidden': 'true' })
   wave.innerHTML = Array.from({ length: 14 }, (_, k) => `<i style="--k:${k};--h:${(0.3 + 0.6 * Math.abs(Math.sin(k * 1.7))).toFixed(2)}"></i>`).join('')
   fig.querySelector('.vn-label')?.after(wave)
 
-  const move = frame.querySelector<HTMLElement>('.nani-move')!
-  const view = onScreen(frame, '0px')
+  // the text that changes with each example
+  const meta = fig.querySelector<HTMLElement>('.voice-meta')!
+  const quote = fig.querySelector<HTMLElement>('.mem-quote')!
+  const nameEl = meta.querySelector<HTMLElement>('.mem-name')!
+  const kEl = meta.querySelector<HTMLElement>('.mem-k')!
+  const dd = meta.querySelectorAll<HTMLElement>('.mem-stats dd')
+  const fill = (i: number) => {
+    const m = MEMORIALS[i]
+    kEl.textContent = 'Example memorial'
+    nameEl.textContent = m.name
+    dd[0].textContent = '1'
+    dd[1].textContent = String(m.memories)
+    dd[2].textContent = String(m.notes)
+    quote.textContent = m.quote
+  }
+  fill(0)
+
+  let current = 0
+  let swapTimer = 0
+  const show = (i: number) => {
+    if (i === current) return
+    current = i
+    slides.forEach((img, j) => {
+      const on = j === i
+      img.classList.toggle('is-on', on)
+      if (on) img.removeAttribute('aria-hidden')
+      else img.setAttribute('aria-hidden', 'true')
+      if (on) img.loading = 'eager'
+    })
+    dots.forEach((d, j) => d.setAttribute('aria-pressed', String(j === i)))
+    // text fades out, changes, and fades back in alongside the picture's cross-fade
+    window.clearTimeout(swapTimer)
+    if (opts.still) return fill(i)
+    fig.classList.add('mem-swapping')
+    swapTimer = window.setTimeout(() => {
+      fill(i)
+      fig.classList.remove('mem-swapping')
+    }, MEM_TEXT_FADE)
+  }
+  // warm the next picture a little before it's needed
+  const preload = (i: number) => (slides[i].loading = 'eager')
+
+  // rotation: every ~5 s while on screen and the tab is visible; held while pointed at or focused;
+  // reduced motion shows the first and leaves the choice to the dots
+  const view = onScreen(fig, '0px')
+  let nextAt = performance.now() + MEM_EVERY
+  let held = false
+  dots.forEach((d, i) =>
+    d.addEventListener('click', () => {
+      show(i)
+      nextAt = performance.now() + MEM_EVERY * 2
+    }),
+  )
+  fig.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'mouse') held = true
+  })
+  fig.addEventListener('pointerleave', () => {
+    held = false
+    nextAt = Math.max(nextAt, performance.now() + 2000)
+  })
+  fig.addEventListener('focusin', () => (held = true))
+  fig.addEventListener('focusout', () => {
+    held = false
+    nextAt = Math.max(nextAt, performance.now() + 2000)
+  })
+  if (!opts.still) {
+    window.setInterval(() => {
+      const now = performance.now()
+      if (!view.on || document.hidden || held) {
+        // don't let the clock run out while nobody can see it
+        nextAt = Math.max(nextAt, now + 1500)
+        return
+      }
+      if (now >= nextAt - 1500) preload((current + 1) % MEMORIALS.length)
+      if (now < nextAt) return
+      show((current + 1) % MEMORIALS.length)
+      nextAt = now + MEM_EVERY
+    }, 250)
+  }
 
   // slow parallax as the panel passes (the picture's own breathing is CSS, paused off screen)
   if (!opts.still) {
+    const move = frame.querySelector<HTMLElement>('.mem-move')!
     gsap.fromTo(move, { yPercent: -2.6 }, { yPercent: 2.6, ease: 'none', scrollTrigger: { trigger: '#memorial', start: 'top bottom', end: 'bottom top', scrub: true } })
   }
-
-  // The looping clip: if public/media/nani-idle.mp4 exists it fades in over the picture (poster = the
-  // picture, same framing); if it's missing or can't play, it's removed and the picture stays.
-  if (opts.still) return
-  let video: HTMLVideoElement | null = null
-  const tryVideo = () => {
-    const v = document.createElement('video')
-    v.className = 'nani-video'
-    v.muted = true
-    v.loop = true
-    v.playsInline = true
-    v.preload = 'auto'
-    v.poster = '/media/nani.webp'
-    v.setAttribute('muted', '')
-    v.setAttribute('playsinline', '')
-    v.setAttribute('aria-hidden', 'true')
-    v.addEventListener('error', () => {
-      v.remove()
-      video = null
-    }, { once: true })
-    v.addEventListener('playing', () => frame.classList.add('has-video'), { once: true })
-    v.addEventListener('canplay', () => {
-      if (view.on) v.play().catch(() => {})
-    }, { once: true })
-    v.src = NANI_VIDEO
-    move.appendChild(v)
-    video = v
-  }
-  ScrollTrigger.create({ trigger: '#memorial', start: 'top bottom+=500', once: true, onEnter: tryVideo })
-  // play only while it's on screen
-  new IntersectionObserver(([e]) => {
-    if (!video) return
-    if (e.isIntersecting && !document.hidden) video.play().catch(() => {})
-    else video.pause()
-  }).observe(frame)
 }

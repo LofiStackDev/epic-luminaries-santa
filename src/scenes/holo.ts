@@ -60,11 +60,40 @@ const frag = /* glsl */ `
   }
 `
 
-export function createHolo(host: HTMLElement, opts: { palette: Palette; tier: 'low' | 'mid' | 'high'; reducedMotion: boolean }): Holo {
+/* White tint: pure light. Colour is added to the page and alpha stays low (only the brightest points hold a little
+   body), so dim particles never darken the panel behind them. Used with premultipliedAlpha (ONE, ONE blending). */
+const fragLight = /* glsl */ `
+  varying vec3 vColor;
+  void main() {
+    float d = length(gl_PointCoord - 0.5);
+    if (d > 0.5) discard;
+    float a = smoothstep(0.5, 0.0, d);
+    vec3 c = vColor * a;
+    gl_FragColor = vec4(c, dot(c, vec3(0.299, 0.587, 0.114)) * 0.35);
+  }
+`
+
+export type HoloOptions = {
+  palette: Palette
+  tier: 'low' | 'mid' | 'high'
+  reducedMotion: boolean
+  /** opt-in: 'white' draws the face in white / warm-white light (version 3, on a green panel). Default is the palette's gold. */
+  tint?: 'gold' | 'white'
+  /** opt-in: how much of the stage the head fills (default 0.86). */
+  fill?: number
+}
+
+/* the white tint: white highlights, warm-white mids and pale mint-grey shadows */
+const WHITE = { mid: '#f4efe6', hi: '#ffffff', shadow: '#8fa89a', ring: '#e9f5ee', dust: '#f4efe6', start: [0.42, 0.46, 0.44] as const }
+
+export function createHolo(host: HTMLElement, opts: HoloOptions): Holo {
   const N = opts.tier === 'low' ? 14000 : 24000
-  const GOLD = new THREE.Color(opts.palette.orb.rim)
-  const GOLD_HI = new THREE.Color(opts.palette.orb.hi)
-  const UMBER = new THREE.Color('#3a2408').lerp(GOLD, 0.35)
+  const white = opts.tint === 'white'
+  const GOLD = new THREE.Color(white ? WHITE.mid : opts.palette.orb.rim)
+  const GOLD_HI = new THREE.Color(white ? WHITE.hi : opts.palette.orb.hi)
+  const UMBER = white ? new THREE.Color(WHITE.shadow) : new THREE.Color('#3a2408').lerp(GOLD, 0.35)
+  // additive white on green saturates fast, so the white face is drawn a little dimmer with a steeper falloff
+  const bright = (lum: number) => (white ? 0.14 + Math.pow(lum, 1.25) * 0.9 : 0.35 + lum * 0.85)
   const cache = new Map<string, Promise<Cloud>>()
 
   const sample = (img: string): Promise<Cloud> => {
@@ -113,7 +142,7 @@ export function createHolo(host: HTMLElement, opts: { palette: Palette; tier: 'l
         pos[k * 3 + 2] = (lum - 0.45) * 0.75 + (Math.random() - 0.5) * 0.04
         if (lum > 0.62) tmp.copy(GOLD).lerp(GOLD_HI, (lum - 0.62) / 0.38)
         else tmp.copy(UMBER).lerp(GOLD, lum / 0.62)
-        const b = 0.35 + lum * 0.85
+        const b = bright(lum)
         col[k * 3] = tmp.r * b
         col[k * 3 + 1] = tmp.g * b
         col[k * 3 + 2] = tmp.b * b
@@ -159,7 +188,8 @@ export function createHolo(host: HTMLElement, opts: { palette: Palette; tier: 'l
     rand[i] = Math.random()
     const r = 3 + Math.random() * 4
     from.set([v.x * r, v.y * r * 0.7, v.z * r - 1], i * 3)
-    fromC.set([0.5, 0.36, 0.12], i * 3)
+    if (white) fromC.set(WHITE.start, i * 3)
+    else fromC.set([0.5, 0.36, 0.12], i * 3)
   }
   geo.setAttribute('position', new THREE.BufferAttribute(to, 3))
   geo.setAttribute('aFrom', new THREE.BufferAttribute(from, 3))
@@ -170,15 +200,16 @@ export function createHolo(host: HTMLElement, opts: { palette: Palette; tier: 'l
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 10)
   const mat = new THREE.ShaderMaterial({
     vertexShader: vert,
-    fragmentShader: frag,
+    fragmentShader: white ? fragLight : frag,
+    premultipliedAlpha: white,
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    uniforms: { uProgress: { value: 0 }, uTime: { value: 0 }, uLevel: { value: 0 }, uScan: { value: 2 }, uSize: { value: 22 * dpr } },
+    uniforms: { uProgress: { value: 0 }, uTime: { value: 0 }, uLevel: { value: 0 }, uScan: { value: 2 }, uSize: { value: (white ? 19 : 22) * dpr } },
   })
   head.add(new THREE.Points(geo, mat))
 
-  const ringMat = new THREE.LineBasicMaterial({ color: GOLD, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending })
+  const ringMat = new THREE.LineBasicMaterial({ color: white ? WHITE.ring : GOLD, transparent: true, opacity: white ? 0.18 : 0.22, blending: THREE.AdditiveBlending })
   const RADII = [2.15, 2.45, 2.8]
   const rings = (
     [
@@ -199,13 +230,13 @@ export function createHolo(host: HTMLElement, opts: { palette: Palette; tier: 'l
   const satGeo = new THREE.BufferGeometry()
   const sats = new Float32Array(9)
   satGeo.setAttribute('position', new THREE.BufferAttribute(sats, 3))
-  rig.add(new THREE.Points(satGeo, new THREE.PointsMaterial({ color: 0xfff1c4, size: 0.09, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })))
+  rig.add(new THREE.Points(satGeo, new THREE.PointsMaterial({ color: white ? 0xffffff : 0xfff1c4, size: 0.09, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })))
 
   const dustGeo = new THREE.BufferGeometry()
   const dust = new Float32Array(700 * 3)
   for (let i = 0; i < 700; i++) dust.set([(Math.random() - 0.5) * 16, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 8 - 2], i * 3)
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dust, 3))
-  const dustPts = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: GOLD, size: 0.022, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }))
+  const dustPts = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: white ? WHITE.dust : GOLD, size: 0.022, transparent: true, opacity: white ? 0.45 : 0.55, blending: THREE.AdditiveBlending, depthWrite: false }))
   scene.add(dustPts)
 
   const layout = () => {
@@ -218,7 +249,8 @@ export function createHolo(host: HTMLElement, opts: { palette: Palette; tier: 'l
     const viewH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z
     const viewW = viewH * camera.aspect
     rig.position.set(0, viewH * 0.02, 0)
-    rig.scale.setScalar(Math.min(viewH * 0.86, viewW * 0.86) / (HEAD * 1.3))
+    const fill = opts.fill ?? 0.86
+    rig.scale.setScalar(Math.min(viewH * fill, viewW * fill) / (HEAD * 1.3))
   }
   const ro = new ResizeObserver(layout)
   ro.observe(host)

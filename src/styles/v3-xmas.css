@@ -319,6 +319,202 @@
 }
 
 /* ==========================================================================
+   01 · the luminary hologram, staged like the Epic Luminaries live demo:
+   a tall stage, a soft glow behind the face, fine scanlines, HUD corners,
+   the name top-left, a status chip top-right and the picker pill at the foot.
+   The face is drawn in white light here (createHolo tint: 'white'), so the
+   panel stays pine green but a little deeper, and the accents are cream.
+   ========================================================================== */
+@media (min-width: 1025px) {
+  [data-v='3'] #talk.feature {
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  }
+}
+:root[data-v='3'] .art-holo {
+  container-type: inline-size;
+  aspect-ratio: auto;
+  min-height: 600px;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(214, 255, 232, 0.13), transparent 60%),
+    linear-gradient(180deg, #0f5a37, #073822);
+}
+/* fine scanlines over the face */
+:root[data-v='3'] .art-holo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(230, 255, 240, 0.045) 3px 4px);
+}
+/* the 3D rings already draw the orbit guides */
+:root[data-v='3'] .art-holo::after {
+  display: none;
+}
+:root[data-v='3'] .art-holo .hud-corner {
+  width: 18px;
+  height: 18px;
+  z-index: 3;
+  opacity: 1;
+  border-color: rgba(244, 239, 230, 0.6);
+  pointer-events: none;
+}
+:root[data-v='3'] .art-holo .hud-corner.tl {
+  top: 12px;
+  left: 12px;
+  border-width: 1.5px 0 0 1.5px;
+}
+:root[data-v='3'] .art-holo .hud-corner.tr {
+  top: 12px;
+  right: 12px;
+  border-width: 1.5px 1.5px 0 0;
+}
+:root[data-v='3'] .art-holo .hud-corner.bl {
+  bottom: 12px;
+  left: 12px;
+  border-width: 0 0 1.5px 1.5px;
+}
+:root[data-v='3'] .art-holo .hud-corner.br {
+  bottom: 12px;
+  right: 12px;
+  border-width: 0 1.5px 1.5px 0;
+}
+:root[data-v='3'] .holo-id {
+  top: 28px;
+  left: 32px;
+  z-index: 3;
+  gap: 4px;
+  max-width: calc(100% - 170px);
+}
+:root[data-v='3'] .holo-name {
+  font: 600 1.05rem / 1.2 'Cinzel', var(--f-name);
+  letter-spacing: 0.05em;
+  color: #fffdf8;
+  text-shadow: 0 1px 12px rgba(0, 30, 15, 0.6);
+}
+:root[data-v='3'] .holo-era {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(226, 240, 232, 0.72);
+  opacity: 1;
+}
+:root[data-v='3'] .holo-status {
+  top: 28px;
+  right: 32px;
+  z-index: 3;
+  gap: 8px;
+  padding: 6px 12px;
+  border-color: rgba(244, 239, 230, 0.2);
+  background: rgba(3, 26, 15, 0.55);
+  color: rgba(226, 240, 232, 0.8);
+}
+:root[data-v='3'] .holo-status .dot {
+  background: #f4efe6;
+  animation: v3-beacon 2.4s ease-out infinite;
+}
+@keyframes v3-beacon {
+  0% {
+    box-shadow: 0 0 0 0 rgba(244, 239, 230, 0.55);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px rgba(244, 239, 230, 0);
+  }
+}
+/* the picker: the pill hugs its four chips exactly (EL's sizing), and each chip hugs its avatar and name */
+:root[data-v='3'] .holo-picker {
+  bottom: 24px;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px;
+  border-color: rgba(244, 239, 230, 0.18);
+  background: rgba(3, 24, 14, 0.62);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+:root[data-v='3'] .holo-picker li {
+  flex: none;
+  display: flex;
+}
+:root[data-v='3'] .holo-picker button {
+  flex: none;
+  gap: 8px;
+  padding: 4px 14px 4px 4px;
+  white-space: nowrap;
+  font-size: 0.86rem;
+  line-height: 1.2;
+  color: rgba(244, 239, 230, 0.82);
+}
+:root[data-v='3'] .holo-picker button span {
+  display: inline;
+  padding: 0;
+}
+:root[data-v='3'] .holo-picker img {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+:root[data-v='3'] .holo-picker button:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+:root[data-v='3'] .holo-picker button.is-on {
+  border-color: rgba(255, 253, 248, 0.6);
+  background: rgba(255, 253, 248, 0.14);
+  color: #fff;
+}
+:root[data-v='3'] .holo-picker button:focus-visible {
+  outline: 2px solid #fffdf8;
+  outline-offset: 2px;
+}
+/* when the stage is too narrow for one row: EL's 2 × 2 grid */
+@container (max-width: 540px) {
+  :root[data-v='3'] .holo-picker {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    translate: none;
+    width: auto;
+    max-width: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    border-radius: 18px;
+  }
+  :root[data-v='3'] .holo-picker button {
+    padding: 4px 10px 4px 4px;
+    font-size: 0.8rem;
+  }
+  :root[data-v='3'] .holo-picker img {
+    width: 28px;
+    height: 28px;
+  }
+  :root[data-v='3'] .holo-id {
+    top: 22px;
+    left: 22px;
+    max-width: calc(100% - 140px);
+  }
+  :root[data-v='3'] .holo-name {
+    font-size: 0.92rem;
+  }
+  :root[data-v='3'] .holo-status {
+    top: 20px;
+    right: 18px;
+  }
+}
+@media (max-width: 640px) {
+  :root[data-v='3'] .art-holo {
+    min-height: 540px;
+  }
+}
+
+/* ==========================================================================
    02 · four holy books, floating side by side in one panel
    Four identical closed books at the same height. They take turns, in a fixed
    order and for the same time, gently turning open to a title page.
@@ -643,7 +839,9 @@
 }
 
 /* ==========================================================================
-   03 · Memorial Corner: Nani's portrait in a gold frame
+   03 · Memorial Corner: four example memorials take turns in a gold frame
+   (backlit silhouettes, 16:9). The picture cross-fades slowly and the words
+   fade out and back in with it (v3-wish.ts mountMemorial).
    ========================================================================== */
 [data-v='3'] .art-voice {
   aspect-ratio: auto;
@@ -682,12 +880,25 @@
   grid-area: quote;
   justify-self: center;
   max-width: 34ch;
+  min-height: calc(2.6em + 4px);
   padding-bottom: 4px;
 }
-[data-v='3'] .nani-frame {
+/* the changing words fade out, change, and fade back in */
+[data-v='3'] .art-mem3 .mem-name,
+[data-v='3'] .art-mem3 .mem-stats dd,
+[data-v='3'] .art-mem3 .mem-quote {
+  transition: opacity 0.45s ease, translate 0.45s var(--xm-ease);
+}
+[data-v='3'] .art-mem3.mem-swapping .mem-name,
+[data-v='3'] .art-mem3.mem-swapping .mem-stats dd,
+[data-v='3'] .art-mem3.mem-swapping .mem-quote {
+  opacity: 0;
+  translate: 0 4px;
+}
+[data-v='3'] .mem-frame {
   grid-area: photo;
   position: relative;
-  aspect-ratio: 16 / 11;
+  aspect-ratio: 16 / 9;
   padding: 8px;
   border-radius: 6px;
   background: linear-gradient(135deg, #8a6420 0%, #f7d98a 20%, #b8892f 42%, #ffe7a6 60%, #a87a26 82%, #f2cf7a 100%);
@@ -697,7 +908,7 @@
     0 22px 44px -20px rgba(0, 0, 0, 0.75);
 }
 /* the inner bevel of the frame */
-[data-v='3'] .nani-frame::before {
+[data-v='3'] .mem-frame::before {
   content: '';
   position: absolute;
   inset: 7px;
@@ -708,7 +919,7 @@
   box-shadow: inset 0 0 0 2px rgba(255, 236, 180, 0.35), inset 0 0 28px rgba(0, 0, 0, 0.35);
 }
 /* small gold rosettes on the corners */
-[data-v='3'] .nani-frame::after {
+[data-v='3'] .mem-frame::after {
   content: '';
   position: absolute;
   inset: -3px;
@@ -717,62 +928,56 @@
   --r: radial-gradient(circle, #fff1b8 0 2px, #d9a640 2.5px 4.5px, #8a6420 5px 5.5px, transparent 6px);
   background: var(--r) 0 0 / 14px 14px no-repeat, var(--r) 100% 0 / 14px 14px no-repeat, var(--r) 0 100% / 14px 14px no-repeat, var(--r) 100% 100% / 14px 14px no-repeat;
 }
-[data-v='3'] .nani-media {
+[data-v='3'] .mem-media {
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
   border-radius: 2px;
-  background: #0f3b2b;
+  background: #0b3a26;
 }
-/* .nani-move carries the scroll parallax; the picture inside breathes */
-[data-v='3'] .nani-move {
+/* .mem-move carries the scroll parallax; the pictures inside breathe and cross-fade */
+[data-v='3'] .mem-move {
   position: absolute;
   inset: -4% 0;
 }
-[data-v='3'] .nani-img,
-[data-v='3'] .nani-video {
+[data-v='3'] .mem-slide {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   max-width: none;
   object-fit: cover;
-  object-position: var(--nani-pos, 80% 30%);
+  object-position: var(--mem-pos, 50% 50%);
+  opacity: 0;
+  transform-origin: 62% 45%;
+  transition: opacity 1.2s ease-in-out;
+  animation: mem-breathe 7s ease-in-out infinite alternate;
 }
-[data-v='3'] .nani-img {
-  transform-origin: 62% 32%;
-  animation: nani-breathe 7s ease-in-out infinite alternate;
+[data-v='3'] .mem-slide.is-on {
+  opacity: 1;
 }
-@keyframes nani-breathe {
+@keyframes mem-breathe {
   from {
     transform: scale(1.015);
   }
   to {
-    transform: scale(1.055) translateY(-0.5%);
+    transform: scale(1.05) translateY(-0.5%);
   }
 }
-[data-v='3'] .nani-video {
-  opacity: 0;
-  transition: opacity 0.8s ease;
-}
-[data-v='3'] .nani-frame.has-video .nani-video {
-  opacity: 1;
-}
 /* a soft warm light that flickers like a lamp in the room */
-[data-v='3'] .nani-glow {
+[data-v='3'] .mem-glow {
   position: absolute;
   inset: 8px;
   z-index: 2;
   pointer-events: none;
   border-radius: 2px;
   background:
-    radial-gradient(55% 60% at 72% 28%, rgba(255, 196, 110, 0.26), transparent 70%),
-    radial-gradient(40% 50% at 12% 70%, rgba(255, 170, 90, 0.12), transparent 70%),
-    linear-gradient(180deg, transparent 62%, rgba(6, 26, 16, 0.32));
-  animation: nani-flicker 5.3s linear infinite;
+    radial-gradient(50% 60% at 60% 32%, rgba(255, 196, 110, 0.18), transparent 70%),
+    linear-gradient(180deg, transparent 60%, rgba(4, 22, 13, 0.42));
+  animation: mem-flicker 5.3s linear infinite;
 }
-@keyframes nani-flicker {
+@keyframes mem-flicker {
   0% { opacity: 0.82; }
   9% { opacity: 0.96; }
   17% { opacity: 0.78; }
@@ -783,6 +988,56 @@
   77% { opacity: 0.98; }
   88% { opacity: 0.84; }
   100% { opacity: 0.82; }
+}
+/* which example: small dots on the frame's foot (the current one is a longer gold pill) */
+[data-v='3'] .mem-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  translate: -50% 0;
+  z-index: 5;
+  display: flex;
+  gap: 2px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(4, 24, 14, 0.55);
+  border: 1px solid rgba(255, 215, 106, 0.25);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+[data-v='3'] .mem-dots button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-v='3'] .mem-dots i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 241, 223, 0.5);
+  transition: width 0.4s var(--xm-ease), background-color 0.3s;
+}
+[data-v='3'] .mem-dots button:hover i {
+  background: rgba(255, 241, 223, 0.85);
+}
+[data-v='3'] .mem-dots button[aria-pressed='true'] i {
+  width: 18px;
+  background: var(--xm-gold);
+}
+[data-v='3'] .mem-dots button[aria-pressed='true'] {
+  width: 32px;
+}
+[data-v='3'] .mem-dots button:focus-visible {
+  outline: 2px solid var(--xm-gold);
+  outline-offset: -2px;
+  border-radius: 999px;
 }
 /* a sound wave in the voice note pill, moving only while it plays */
 [data-v='3'] .vn-wave {
@@ -808,6 +1063,93 @@
 @keyframes vn-eq {
   to {
     transform: scaleY(1);
+  }
+}
+
+/* ==========================================================================
+   Spacing between the v3 sections: ~120–160px of red between panels on desktop
+   (the base .feature padding left 300–400px of empty sky between them).
+   ========================================================================== */
+[data-v='3'] .feature {
+  padding-block: clamp(44px, 4.8vw, 70px);
+}
+[data-v='3'] .faq {
+  padding-block: clamp(56px, 6vw, 90px);
+}
+
+/* ==========================================================================
+   Final: "Who will you call first?" The ring is sized from the copy it circles
+   (wishlist.ts fitFinalRing sets --ring-r and --ring-av), the section grows to
+   fit it, and the copy sits above it. Where it can't fit across the screen,
+   the faces drift by in a row above the eyebrow instead (.ring-row).
+   ========================================================================== */
+[data-v='3'] .w-final {
+  --ring-r: 380px;
+  --ring-av: 64px;
+  min-height: calc(2 * var(--ring-r) + var(--ring-av) + 80px);
+  padding-block: 40px;
+}
+[data-v='3'] .w-final .final-ring {
+  width: calc(2 * var(--ring-r) + var(--ring-av));
+  z-index: 0;
+}
+[data-v='3'] .w-final .final-ring::before {
+  inset: calc(var(--ring-av) / 2);
+}
+[data-v='3'] .w-final .ring-spin span {
+  width: var(--ring-av);
+  margin: calc(var(--ring-av) / -2) 0 0 calc(var(--ring-av) / -2);
+  transform: rotate(var(--a)) translateY(calc(var(--ring-r) * -1)) rotate(calc(var(--a) * -1));
+}
+[data-v='3'] .w-final .final-copy {
+  z-index: 2;
+}
+[data-v='3'] .final-row {
+  display: none;
+}
+[data-v='3'] .w-final.ring-row {
+  min-height: 0;
+  padding-block: 96px 110px;
+}
+[data-v='3'] .w-final.ring-row .final-ring {
+  display: none;
+}
+[data-v='3'] .w-final.ring-row .final-row {
+  display: block;
+  width: min(100%, 420px);
+  margin-bottom: 6px;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+[data-v='3'] .final-row-track {
+  display: flex;
+  gap: 12px;
+  width: max-content;
+  padding: 6px 0;
+  animation: final-drift 48s linear infinite;
+}
+[data-v='3'] .final-row img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid var(--gold);
+  box-shadow: 0 0 18px -6px color-mix(in srgb, var(--gold) 60%, transparent);
+}
+@keyframes final-drift {
+  to {
+    /* half the track (one full set of faces plus its share of the gaps) */
+    transform: translateX(calc(-50% - 6px));
+  }
+}
+
+/* on phones the flying sleigh crosses just above the hero's eyebrow line */
+@media (max-width: 640px) {
+  [data-v='3'] .sleigh-fly {
+    top: 92px;
+    width: 120px;
   }
 }
 
@@ -853,9 +1195,13 @@
   [data-v='3'] .art-voice .voice-controls {
     justify-self: center;
   }
-  [data-v='3'] .nani-frame {
-    aspect-ratio: 1 / 1;
-    --nani-pos: 66% 30%;
+  /* a taller crop on phones that keeps the figure (who stands at ~60–65% across) in view */
+  [data-v='3'] .mem-frame {
+    aspect-ratio: 4 / 3.4;
+    --mem-pos: 64% 50%;
+  }
+  [data-v='3'] .mem-dots {
+    bottom: 12px;
   }
 }
 
@@ -866,8 +1212,8 @@
   [data-v='3'] .orn,
   [data-v='3'] .b3-float,
   [data-v='3'] .b3-shadow,
-  [data-v='3'] .nani-img,
-  [data-v='3'] .nani-glow,
+  [data-v='3'] .mem-slide,
+  [data-v='3'] .mem-glow,
   [data-v='3'] .vn-wave i {
     animation: none;
   }
@@ -877,6 +1223,16 @@
   [data-v='3'] .b3-book,
   [data-v='3'] .b3-cover {
     transition-duration: 0.01s;
+  }
+  [data-v='3'] .mem-slide,
+  [data-v='3'] .art-mem3 .mem-name,
+  [data-v='3'] .art-mem3 .mem-stats dd,
+  [data-v='3'] .art-mem3 .mem-quote,
+  [data-v='3'] .mem-dots i {
+    transition: none;
+  }
+  [data-v='3'] .final-row-track {
+    animation: none;
   }
   [data-v='3'] .page-wish .topbar {
     transition: none;

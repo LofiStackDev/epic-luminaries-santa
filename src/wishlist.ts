@@ -9,7 +9,7 @@ import Lenis from 'lenis'
 import { GL, V3, deviceTier, prefersReducedMotion } from './theme'
 import { startSnow } from './lib/snow'
 import { initFeatures } from './features'
-import { mountBooks, mountNani, mountXmasBackground } from './v3-wish'
+import { mountBooks, mountMemorial, mountXmasBackground } from './v3-wish'
 import type { CrystalRing } from './scenes/crystal'
 
 gsap.registerPlugin(ScrollTrigger, SplitText)
@@ -75,10 +75,12 @@ if (!V3) {
 }
 
 
-// version 3: the holy books become four floating books, and the memorial shows Nani
+// version 3: the holy books become four floating books, the memorial shows four example memorials in turn,
+// and the crystal section (not used in version 3) is taken out of the page entirely
 if (V3) {
+  document.getElementById('crystal')?.remove()
   mountBooks({ still })
-  mountNani({ still })
+  mountMemorial({ still })
 }
 initFeatures({ tier, still })
 
@@ -98,6 +100,56 @@ initFeatures({ tier, still })
   ]
   const ring = $('final-ring')
   ring.innerHTML = `<div class="ring-spin">${FACES.map((f, i) => `<span style="--a:${(i / FACES.length) * 360}deg"><img src="${portrait(f, 120)}" alt="" width="60" height="60" loading="lazy" decoding="async" /></span>`).join('')}</div>`
+  if (V3) fitFinalRing(FACES.map((f) => portrait(f, 96)))
+}
+
+/**
+ * Version 3: the ring is sized from the words it circles, so no face ever touches the eyebrow, headline or buttons.
+ * Radius = the farthest corner of the copy from its centre + half an avatar's diagonal + a margin; the section
+ * grows to fit. Where that ring can't fit across the screen (phones), the faces drift by in a row above the eyebrow.
+ */
+function fitFinalRing(faces: string[]) {
+  const section = document.querySelector<HTMLElement>('.w-final')!
+  const copy = section.querySelector<HTMLElement>('.final-copy')!
+  // the phone row: the faces twice over so the drift loops seamlessly
+  const row = document.createElement('div')
+  row.className = 'final-row'
+  row.setAttribute('aria-hidden', 'true')
+  row.innerHTML = `<div class="final-row-track">${[...faces, ...faces].map((src) => `<img src="${src}" alt="" width="48" height="48" loading="lazy" decoding="async" />`).join('')}</div>`
+  copy.prepend(row)
+  const parts = () => Array.from(copy.querySelectorAll<HTMLElement>(':scope > .eyebrow, :scope > h2, :scope > .final-actions'))
+  const fit = () => {
+    const av = Math.round(Math.min(64, Math.max(44, window.innerWidth * 0.045)))
+    const margin = Math.max(28, av * 0.45)
+    // measure the copy without the row in it
+    section.classList.remove('ring-row')
+    // layout boxes (offset*), so entrance animations that are still moving the words don't skew the measure
+    const cx = copy.offsetWidth / 2
+    const cy = copy.offsetHeight / 2
+    let d = 0
+    for (const p of parts()) {
+      const l = p.offsetLeft
+      const t = p.offsetTop
+      for (const [x, y] of [[l, t], [l + p.offsetWidth, t], [l, t + p.offsetHeight], [l + p.offsetWidth, t + p.offsetHeight]]) d = Math.max(d, Math.hypot(x - cx, y - cy))
+    }
+    const R = Math.ceil(d + av * Math.SQRT1_2 + margin)
+    const fits = 2 * R + av + 24 <= section.clientWidth
+    section.classList.toggle('ring-row', !fits)
+    section.style.setProperty('--ring-r', `${R}px`)
+    section.style.setProperty('--ring-av', `${av}px`)
+  }
+  let raf = 0
+  const ro = new ResizeObserver(() => {
+    cancelAnimationFrame(raf)
+    raf = requestAnimationFrame(fit)
+  })
+  ro.observe(section)
+  document.fonts.ready.then(() => {
+    fit()
+    setTimeout(fit, 400) // once the headline has been split into lines
+  })
+  fit()
+  new IntersectionObserver(([e]) => row.classList.toggle('offscreen', !e.isIntersecting), { rootMargin: '100px 0px' }).observe(row)
 }
 
 /* ---------- the crystal (not in version 3) ---------- */
@@ -193,7 +245,7 @@ document.fonts.ready.then(() => {
   if (V3) {
     // the four books arrive together: none leads
     gsap.from('.b3', { y: -36, autoAlpha: 0, duration: 1.3, ease: 'power3.out', scrollTrigger: { trigger: '#books', start: 'top 70%' } })
-    gsap.from('.nani-frame', { scale: 0.94, autoAlpha: 0, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: '#memorial', start: 'top 72%' } })
+    gsap.from('.mem-frame', { scale: 0.94, autoAlpha: 0, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: '#memorial', start: 'top 72%' } })
   } else {
     // the four lanterns light together: none leads
     gsap.from('.lantern', { y: -50, autoAlpha: 0, duration: 1.4, ease: 'elastic.out(1, 0.6)', scrollTrigger: { trigger: '#books', start: 'top 70%' } })
@@ -202,7 +254,8 @@ document.fonts.ready.then(() => {
   gsap.from('.voice-meta, .voice-foot', { y: 20, autoAlpha: 0, stagger: 0.12, duration: 0.9, ease: 'power3.out', delay: 0.3, scrollTrigger: { trigger: '#memorial', start: 'top 72%' } })
 
   gsap.from('.faq details', { y: 20, autoAlpha: 0, stagger: 0.08, duration: 0.8, ease: 'power3.out', scrollTrigger: { trigger: '.faq-list', start: 'top 82%' } })
-  gsap.from('.final-ring', { scale: 0.7, autoAlpha: 0, duration: 1.6, ease: 'expo.out', scrollTrigger: { trigger: '.w-final', start: 'top 75%' } })
+  // (version 3 settles inward from just outside its fitted size, so the faces never pass over the words)
+  gsap.from('.final-ring', { scale: V3 ? 1.12 : 0.7, autoAlpha: 0, duration: 1.6, ease: 'expo.out', scrollTrigger: { trigger: '.w-final', start: 'top 75%' } })
   gsap.from('.final-actions .btn', { y: 16, autoAlpha: 0, stagger: 0.1, duration: 0.8, ease: 'power3.out', scrollTrigger: { trigger: '.w-final', start: 'top 65%' } })
   ScrollTrigger.refresh()
 })

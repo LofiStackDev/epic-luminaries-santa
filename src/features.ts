@@ -50,7 +50,7 @@ export function initFeatures(opts: { tier: 'low' | 'mid' | 'high'; still: boolea
     const host = $('holo')
     picker.innerHTML = HOLO.map(
       (l, i) => `<li><button type="button" class="${i === 0 ? 'is-on' : ''}" data-i="${i}" aria-pressed="${i === 0}">
-        <img src="${portrait(l.img, 64)}" alt="" width="26" height="26" loading="lazy" decoding="async" /><span>${l.short}</span></button></li>`,
+        <img src="${portrait(l.img, V3 ? 80 : 64)}" alt="" width="${V3 ? 32 : 26}" height="${V3 ? 32 : 26}" loading="lazy" decoding="async" /><span>${l.short}</span></button></li>`,
     ).join('')
     let holo: Holo | null = null
     let pick = 0
@@ -60,7 +60,8 @@ export function initFeatures(opts: { tier: 'low' | 'mid' | 'high'; still: boolea
       once: true,
       onEnter: () =>
         void import('./scenes/holo').then(({ createHolo }) => {
-          holo = createHolo(host, { palette: GL, tier, reducedMotion: still })
+          // version 3: white light on the green panel, and the face fills the taller stage like the EL demo
+          holo = createHolo(host, V3 ? { palette: GL, tier, reducedMotion: still, tint: 'white', fill: 1 } : { palette: GL, tier, reducedMotion: still })
           holo.morph(HOLO[pick].img)
         }),
     })

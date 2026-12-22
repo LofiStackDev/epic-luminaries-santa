@@ -1,0 +1,334 @@
+/* ======================================================================
+   Version 3, page one: smooth film video, the teammate's Santa card,
+   the teammate's centred call layout. Everything is scoped to [data-v='3'].
+   ====================================================================== */
+.film-video,
+.lum-card,
+.bow {
+  display: none;
+}
+[data-v='3'] .film-canvas {
+  display: none;
+}
+[data-v='3'] .film-video {
+  display: block;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  background: #060c1c;
+  transition: filter 1.2s ease;
+}
+[data-v='3'] [data-phase='entering'] .film-video,
+[data-v='3'] [data-phase='call'] .film-video {
+  filter: brightness(0.42) saturate(0.95) blur(2px);
+}
+[data-v='3'] [data-phase='leaving'] .film-video {
+  filter: brightness(0.75);
+}
+
+/* a soft shade under the top bar, so scroll captions never collide with it */
+[data-v='3'] .topbar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -40px 0;
+  z-index: -1;
+  background: linear-gradient(rgba(4, 6, 14, 0.7), rgba(4, 6, 14, 0.35) 60%, transparent);
+  pointer-events: none;
+}
+[data-v='3'] .beat {
+  padding-top: 160px;
+}
+
+/* ---------- intro: words on the left, the teammate's waving Santa on the right ---------- */
+[data-v='3'] .intro {
+  max-width: 1320px;
+  margin: 0 auto;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+  column-gap: clamp(40px, 8vw, 140px);
+  align-items: center;
+  padding-inline: clamp(28px, 7vw, 120px);
+}
+[data-v='3'] .intro > :not(.lum-card) {
+  grid-column: 1;
+}
+[data-v='3'] .lum-card {
+  display: block;
+  grid-column: 2;
+  grid-row: 1 / span 7;
+  align-self: center;
+  justify-self: end;
+  position: relative;
+  width: 100%;
+  border-radius: 22px;
+  padding: 14px 14px 22px;
+  background: linear-gradient(160deg, #c8202f 0%, #8e1020 100%);
+  border: 1px solid rgba(245, 196, 81, 0.55);
+  box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.75), 0 0 0 6px rgba(245, 196, 81, 0.08);
+}
+[data-v='3'] .lum-card::before {
+  /* snow piled on the card */
+  content: '';
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  top: -14px;
+  height: 26px;
+  border-radius: 14px 14px 10px 10px;
+  background:
+    radial-gradient(18px 12px at 10% 70%, #fff 98%, transparent),
+    radial-gradient(26px 14px at 32% 60%, #fff 98%, transparent),
+    radial-gradient(22px 13px at 58% 65%, #fff 98%, transparent),
+    radial-gradient(28px 14px at 84% 60%, #fff 98%, transparent),
+    linear-gradient(#fff, #f1f4f8);
+  box-shadow: 0 3px 6px rgba(60, 0, 10, 0.25);
+}
+[data-v='3'] .lum-holly {
+  position: absolute;
+  left: -16px;
+  top: -24px;
+  width: 64px;
+  height: 46px;
+  z-index: 2;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 46'%3E%3Cpath d='M30 26 C 18 6, 2 10, 4 20 C 10 18, 12 24, 8 28 C 18 30, 24 28, 30 26 Z' fill='%231d6b45'/%3E%3Cpath d='M32 26 C 44 6, 62 10, 60 20 C 54 18, 52 24, 56 28 C 46 30, 40 28, 32 26 Z' fill='%23137a47'/%3E%3Ccircle cx='28' cy='30' r='5' fill='%23c8102e'/%3E%3Ccircle cx='36' cy='31' r='5' fill='%23e2223f'/%3E%3Ccircle cx='32' cy='24' r='5' fill='%23c8102e'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+[data-v='3'] .lum-portrait {
+  position: relative;
+  aspect-ratio: 1 / 1.02;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0b4d2d url('/media/santa-poster.jpg') 52% 30% / cover no-repeat;
+  box-shadow: 0 0 0 3px rgba(245, 196, 81, 0.75);
+}
+[data-v='3'] .lum-portrait .santa-clip {
+  object-position: 52% 30%;
+}
+[data-v='3'] .lum-body {
+  display: grid;
+  gap: 6px;
+  padding: 18px 10px 0;
+}
+[data-v='3'] .lum-meta {
+  font: 500 11px/1 var(--f-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ffd98a;
+}
+[data-v='3'] .lum-name {
+  font: 600 clamp(22px, 2vw, 28px) / 1.1 'Cinzel', 'Times New Roman', serif;
+  letter-spacing: 0.06em;
+  color: #fff;
+}
+[data-v='3'] .lum-epithet {
+  font-size: 14px;
+  color: #ffe2e2;
+}
+[data-v='3'] .lum-quote {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  font: italic 400 clamp(1.05rem, 1.3vw, 1.2rem) / 1.35 var(--f-emph);
+  color: #fff;
+}
+
+/* ---------- the call: the teammate's centred layout ---------- */
+[data-v='3'] .call {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: none;
+  grid-template-areas: none;
+  align-content: center;
+  justify-items: center;
+  row-gap: 14px;
+  padding: calc(env(safe-area-inset-top, 0px) + 96px) 20px calc(env(safe-area-inset-bottom, 0px) + 40px);
+  text-align: center;
+}
+[data-v='3'] .call::before {
+  inset: 0;
+  height: auto;
+  background: radial-gradient(70% 60% at 50% 45%, rgba(14, 4, 4, 0.3), rgba(14, 4, 4, 0.72));
+}
+[data-v='3'] .orb-stage {
+  order: 1;
+  position: relative;
+  width: min(300px, 62vw, 36svh);
+  aspect-ratio: 1;
+  max-height: none;
+  margin-top: 18px;
+}
+[data-v='3'] .call-head {
+  order: 2;
+}
+/* the portrait says who it is, like the teammate's call */
+[data-v='3'] .call-who {
+  display: none;
+}
+[data-v='3'] .orb {
+  inset: 3.5%;
+  border-radius: 50%;
+  overflow: hidden;
+  -webkit-mask-image: none;
+  mask-image: none;
+  background: #0b4d2d url('/media/santa-poster.jpg') 50% 22% / 170% auto no-repeat;
+  box-shadow: 0 0 0 6px #ffd76a, 0 0 70px rgba(245, 196, 81, 0.35);
+  transition: box-shadow 0.4s ease;
+}
+[data-v='3'] .call[data-live='listening'] .orb {
+  box-shadow: 0 0 0 6px #36c97a, 0 0 70px rgba(70, 209, 138, 0.4);
+}
+[data-v='3'] .orb .santa-clip {
+  object-position: 50% 22%;
+  transform: scale(1.55);
+  transform-origin: 50% 22%;
+}
+[data-v='3'] .timer-ring {
+  display: block;
+  inset: -3%;
+  width: 106%;
+  height: 106%;
+}
+[data-v='3'] .bow {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: -10%;
+  width: 34%;
+  translate: -50% 0;
+  z-index: 3;
+  filter: drop-shadow(0 4px 6px rgba(60, 0, 10, 0.45));
+}
+[data-v='3'] .call-meta {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+[data-v='3'] .captions {
+  order: 3;
+  /* a fixed box, so the buttons below never move when Santa's words change length */
+  height: 5.4em;
+  min-height: 0;
+  max-width: 40ch;
+  width: min(100%, 720px);
+  overflow: hidden;
+  align-content: center;
+  justify-items: center;
+  font-size: clamp(1.15rem, 2vw, 1.55rem);
+}
+[data-v='3'] .cap-santa {
+  font-size: 1em;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.75), 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+[data-v='3'] .cap-you {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+}
+[data-v='3'] .controls {
+  order: 4;
+  justify-content: center;
+}
+[data-v='3'] .voice-note {
+  order: 5;
+}
+.santa-video,
+.santa-clip-box,
+.santa-clip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.santa-clip {
+  object-fit: cover;
+}
+.santa-clip-box {
+  transition: opacity 0.3s linear;
+}
+.clip-talk {
+  opacity: 0;
+}
+.santa-video.talking .clip-talk {
+  opacity: 1;
+}
+
+@media (max-width: 900px) {
+  [data-v='3'] .intro {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 20px;
+  }
+  [data-v='3'] .lum-card {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: stretch;
+    width: auto;
+    max-width: 520px;
+    margin-top: 22px;
+    order: 10;
+    /* compact: portrait left, words right, so form + card fit one phone screen */
+    display: grid;
+    grid-template-columns: 116px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px 12px 12px;
+    border-radius: 18px;
+  }
+  [data-v='3'] .lum-portrait {
+    aspect-ratio: 1 / 1.15;
+    border-radius: 12px;
+  }
+  [data-v='3'] .lum-body {
+    padding: 0;
+    gap: 4px;
+  }
+  [data-v='3'] .lum-name {
+    font-size: 19px;
+  }
+  [data-v='3'] .lum-epithet {
+    font-size: 13px;
+  }
+  [data-v='3'] .lum-quote {
+    margin-top: 4px;
+    padding-top: 8px;
+    font-size: 0.95rem;
+  }
+}
+@media (max-width: 720px) {
+  [data-v='3'] .captions {
+    height: 6.4em;
+    font-size: 1.05rem;
+  }
+  [data-v='3'] .cap-santa {
+    -webkit-line-clamp: 4;
+  }
+  [data-v='3'] .orb-stage {
+    width: min(250px, 64vw, 34svh);
+  }
+}
+
+@media (max-width: 720px) {
+  [data-v='3'] .intro {
+    min-height: 100svh;
+    gap: 12px;
+    padding-top: 84px;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  }
+  [data-v='3'] .intro-title {
+    font-size: clamp(2.5rem, 12vw, 3.4rem);
+  }
+  [data-v='3'] .lum-meta {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+  [data-v='3'] .lum-card {
+    margin-top: 14px;
+  }
+}
