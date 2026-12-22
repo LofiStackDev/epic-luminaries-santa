@@ -16,7 +16,6 @@ Running log for the Epic Luminaries prototype. Newest status first.
 
 ## Blocked on (needs the user)
 
-- A permanent Santa voice before 2026-12-31 (see Voices below).
 
 ## How to run (local)
 
@@ -61,7 +60,7 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
   - Every call gets a fresh server-named room (token dispatch only fires on room creation).
   - Persona reaches the worker in the dispatch metadata (and participant attributes as backup); the worker validates it against the DB.
 - **Languages (2026-12-22):** Santa has `language: "multi"` and `eleven_v4_turbo`: about 0.4 s to first audio and the same price as `eleven_flash_v2_5`, which has no Bengali. Speech recognition detects the language of each sentence, and the prompt tells every persona to answer in the language just used. Tested: chat in Bengali, Spanish, Arabic, Chinese, Hindi and English, including the safety rules in Bengali and Hindi; calls that switch from Bengali to Spanish.
-- **Voices:** the ElevenLabs plan is **free**. Tested 2026-12-22: creating a voice over the API returns 403 `feature_not_available`, but a voice designed on the website and saved to the account does work over the API with `eleven_flash_v2_5`. So design it on the website from the persona's `voice_design` text, then `npm run voice -- <slug> <voice_id>`. All 3 voice slots are in use by the user's own voices, so one must be freed first. Stock voices also work, but ElevenLabs says they expire on 2026-12-31. Santa uses the stock voice Bill (`pqHfZKP75CvOlQylNhV4`) for now, at the user's request.
+- **Voices:** the ElevenLabs plan is **free**. Tested 2026-12-22: creating a voice over the API returns 403 `feature_not_available`, but a voice designed on the website and saved to the account does work over the API with `eleven_flash_v2_5`. So design it on the website from the persona's `voice_design` text, then `npm run voice -- <slug> <voice_id>`. Saving takes one of the 3 free slots, and the website's designer won't open while all 3 are full. Santa uses `7ZCIaEzr8Ysi4nXCCLZc`, an original older voice designed on the website and picked by the user on 2026-12-22, so he no longer depends on the stock voices that ElevenLabs switches off on 2026-12-31. The test caller in `agent/tests/live_call.py` still uses one (Jessica); its recorded lines are cached on this PC, but new lines will need another voice after that date.
 - **UI (2026-12-22):** ported from https://github.com/rownok-HR-LS/epic-luminaries-santa to React.
   - Look and page copy are data (`personas.appearance`); decoration is a theme that personas share (`web/src/themes`).
   - Not carried over: the 60-second limit, the name and language form, browser speech and scripted replies, the farewell redirect, and the wish list page with its Google Sheet.
@@ -86,4 +85,4 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 
 ## Next
 
-1. Replace the stock voice: `npm run voice -- santa <voice_id>`, then `npm run ingest -- santa`.
+1. Check answer times in calls again: with the new voice they were 4 to 7 s on 2026-12-22, during an ElevenLabs latency incident (target 4 s).
