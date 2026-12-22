@@ -10,3 +10,6 @@ data
 film-src/*.png
 blender/assets
 blender/*.blend1
+film-src/esr-in
+film-src/esr-out
+film-src/*.txt

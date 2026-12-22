@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three'
 import gsap from 'gsap'
+import { renderScale } from '../theme'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
@@ -77,7 +78,7 @@ export function createHouseScene(
   const progress = (v: number) => { try { opts.onProgress?.(v) } catch { /* caller's problem */ } }
   const bloomOn = tier !== 'low'
   const dprCap = tier === 'high' ? 1.75 : tier === 'mid' ? 1.5 : 1
-  const px = Math.min(window.devicePixelRatio || 1, dprCap)
+  const px = renderScale(tier, dprCap)
   const r = makeRng(1225)
 
   /* ---------------- renderer ---------------- */
@@ -232,7 +233,7 @@ export function createHouseScene(
 
   const houseMin = V(-HOUSE.W - 0.05, -1, -HOUSE.D - 0.05)
   const houseMax = V(HOUSE.W + 0.05, HOUSE.H + 0.1, HOUSE.D + 0.05)
-  const snowCount = tier === 'high' ? 3000 : tier === 'mid' ? 1500 : 600
+  const snowCount = tier === 'high' ? 2200 : tier === 'mid' ? 1100 : 500
   const snow = makeSnow(r, snowCount, pal.snow, px, houseMin, houseMax)
   scene.add(snow)
 

@@ -129,7 +129,7 @@ export function createOrb(host: HTMLElement, opts: { palette: Palette; tier: 'lo
     host.classList.add('orb-fallback')
     return noop
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.25 : 1.6))
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1 : opts.tier === 'mid' ? 1.25 : 1.6))
   renderer.setClearColor(0x000000, 1)
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.domElement.className = 'orb-canvas'

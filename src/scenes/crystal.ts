@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { Palette } from '../theme'
+import { renderScale, type Palette } from '../theme'
 import { buildEnvironment } from './crystal/env'
 import { createRing, detectRingFont, resolveRingFont, type RingFont, type RingHandle } from './crystal/ring'
 import { buildFormation, mulberry32 } from './crystal/shards'
@@ -71,9 +71,9 @@ export function createCrystalRing(
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.NeutralToneMapping
   renderer.toneMappingExposure = 1.05
-  renderer.transmissionResolutionScale = tier === 'high' ? 1 : 0.7
+  renderer.transmissionResolutionScale = tier === 'high' ? 1 : 0.5
   const dprCap = DPR_CAP[tier]
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap))
+  renderer.setPixelRatio(renderScale(tier, dprCap))
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 0.1, 60)
@@ -163,7 +163,7 @@ export function createCrystalRing(
   const shardMaterials: THREE.Material[] = []
   const makeMaterial = (thickness: number): THREE.Material => {
     let m: THREE.Material
-    if (tier === 'low') {
+    if (tier !== 'high') { // refraction (a second full render) only on discrete GPUs
       const sm = new THREE.MeshStandardMaterial({
         color: ice.clone().multiplyScalar(0.22),
         metalness: 0,
@@ -324,7 +324,7 @@ export function createCrystalRing(
     const rect = sizeTarget.getBoundingClientRect()
     const w = Math.max(1, Math.round(rect.width))
     const h = Math.max(1, Math.round(rect.height))
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap))
+    renderer.setPixelRatio(renderScale(tier, dprCap, w * h))
     renderer.setSize(w, h, false)
     const aspect = w / h
     camera.aspect = aspect

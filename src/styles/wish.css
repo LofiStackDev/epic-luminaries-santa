@@ -2,11 +2,18 @@
 .page-wish {
   --wrap: 1240px;
   --gut: clamp(16px, 5vw, 64px);
+  background: var(--bg);
+}
+/* the soft glows sit on their own fixed layer, so scrolling never repaints them */
+.page-wish::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background:
     radial-gradient(70% 50% at 85% 0%, color-mix(in srgb, var(--gold) 10%, transparent), transparent 70%),
-    radial-gradient(60% 40% at 0% 30%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
-    var(--bg);
-  background-attachment: fixed;
+    radial-gradient(60% 40% at 0% 30%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%);
 }
 :root[data-theme='gilded'] {
   --art-bg: linear-gradient(165deg, rgba(212, 168, 75, 0.08), rgba(14, 13, 20, 0.92) 45%, #0b0a10);
@@ -67,8 +74,7 @@ main,
 }
 @keyframes twinkle {
   50% {
-    opacity: 0.35;
-    box-shadow: 0 0 3px 0 color-mix(in srgb, var(--c) 40%, transparent);
+    opacity: 0.3;
   }
 }
 .ln {
@@ -944,4 +950,10 @@ main,
 }
 .page-wish.is-scrolled .topbar::before {
   opacity: 1;
+}
+
+/* animations in sections that are off screen are paused (see wishlist.ts) */
+.offscreen,
+.offscreen * {
+  animation-play-state: paused !important;
 }

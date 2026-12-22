@@ -2,7 +2,7 @@
 export function startSnow(canvas: HTMLCanvasElement, opts: { color: string; reducedMotion: boolean }) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return () => {}
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+  const dpr = 1 // soft dots don't need retina pixels
   let w = 0
   let h = 0
   type Flake = { x: number; y: number; r: number; vy: number; sway: number; phase: number; a: number }
@@ -28,7 +28,7 @@ export function startSnow(canvas: HTMLCanvasElement, opts: { color: string; redu
     canvas.style.width = `${w}px`
     canvas.style.height = `${h}px`
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const count = Math.round(Math.min(260, (w * h) / 6500))
+    const count = Math.round(Math.min(140, (w * h) / 11000))
     flakes = Array.from({ length: count }, () => make(true))
   }
   resize()
@@ -39,6 +39,7 @@ export function startSnow(canvas: HTMLCanvasElement, opts: { color: string; redu
   const draw = (now: number) => {
     raf = requestAnimationFrame(draw)
     if (document.hidden) return
+    if (now - last < 31) return // 30 fps is plenty for falling snow
     const dt = Math.min((now - last) / 1000, 0.05)
     last = now
     ctx.clearRect(0, 0, w, h)

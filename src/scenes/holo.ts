@@ -132,7 +132,7 @@ export function createHolo(host: HTMLElement, opts: { palette: Palette; tier: 'l
     host.classList.add('holo-fallback')
     return noop
   }
-  const dpr = Math.min(window.devicePixelRatio || 1, opts.tier === 'low' ? 1.25 : 1.75)
+  const dpr = Math.min(window.devicePixelRatio || 1, opts.tier === 'low' ? 1 : opts.tier === 'mid' ? 1.25 : 1.75)
   renderer.setPixelRatio(dpr)
   renderer.setClearColor(0x000000, 0)
   host.appendChild(renderer.domElement)

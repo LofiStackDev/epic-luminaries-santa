@@ -76,13 +76,52 @@ export const GL: Palette = PALETTES[THEME]
 export const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Rough device tier so scenes can scale particle counts, DPR and post-processing. */
+let gpuName: string | null = null
+/** The GPU's renderer string (cached). Empty when the browser hides it. */
+export function gpu(): string {
+  if (gpuName !== null) return gpuName
+  gpuName = ''
+  try {
+    const gl = document.createElement('canvas').getContext('webgl')
+    const ext = gl?.getExtension('WEBGL_debug_renderer_info')
+    if (gl && ext) gpuName = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+  } catch {
+    /* no WebGL */
+  }
+  return gpuName
+}
+
+let tierCache: 'low' | 'mid' | 'high' | null = null
+/**
+ * Device tier for 3D quality. CPU cores say little about graphics, so this looks at the GPU:
+ * software renderers and phones are low, integrated laptop GPUs (Intel, AMD "Radeon 7xxM",
+ * Apple, mobile chips) are mid at most, and only discrete GPUs get high.
+ */
 export function deviceTier(): 'low' | 'mid' | 'high' {
-  const w = window.innerWidth
+  if (tierCache) return tierCache
+  const name = gpu().toLowerCase()
+  const q = new URLSearchParams(location.search).get('tier')
+  if (q === 'low' || q === 'mid' || q === 'high') return (tierCache = q)
+  const software = /swiftshader|llvmpipe|softpipe|basic render|microsoft basic/.test(name)
+  const phone = window.innerWidth < 760 || matchMedia('(pointer: coarse)').matches
+  const integrated = /intel|iris|uhd|radeon\(tm\) graphics|radeon \d{3,4}m|vega \d+|apple|mali|adreno|powervr|graphics$/.test(name) || name === ''
   const cores = navigator.hardwareConcurrency || 4
-  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4
-  if (w < 700 || cores <= 4 || mem <= 2) return w < 700 && cores > 6 ? 'mid' : 'low'
-  return cores >= 8 ? 'high' : 'mid'
+  if (software) tierCache = 'low'
+  else if (phone) tierCache = cores >= 8 && !/mali|powervr/.test(name) ? 'mid' : 'low'
+  else if (integrated) tierCache = 'mid'
+  else tierCache = cores >= 6 ? 'high' : 'mid'
+  return tierCache
+}
+
+/**
+ * Pixel ratio for a full-screen WebGL canvas: the device ratio, capped, and lowered further on big
+ * screens so each frame stays inside a pixel budget (a 2560px window on an integrated GPU renders
+ * at ~70% and the browser scales it up, which is far cheaper than drawing 3.2M pixels).
+ */
+export function renderScale(tier: 'low' | 'mid' | 'high', cap: number, area = window.innerWidth * window.innerHeight): number {
+  const budget = tier === 'high' ? 3.2e6 : tier === 'mid' ? 1.6e6 : 0.85e6
+  return Math.max(0.5, Math.min(window.devicePixelRatio || 1, cap, Math.sqrt(budget / Math.max(1, area))))
 }
 
 /** Versions 3 and 4 open with the forest-to-cabin film; set by the inline script in index.html. */

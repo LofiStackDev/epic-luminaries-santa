@@ -53,6 +53,7 @@ $<HTMLAnchorElement>('go-now').href = NEXT_URL
 type Stage = { enter(): Promise<void>; leave(): Promise<void>; setPointer(x: number, y: number): void; setActive(on: boolean): void }
 let stage: Stage | null = null
 let sceneProgress = 0
+let stageFrozen = false
 const FILM = INTRO === 'film'
 let lenis: Lenis | null = null
 
@@ -418,6 +419,11 @@ async function startCall(n: string, l: Lang) {
 
   call.hidden = false
   body.dataset.phase = 'call'
+  // one live 3D scene at a time: the room holds its last frame while Santa's orb talks
+  if (!FILM) {
+    stageFrozen = true
+    stage?.setActive(false)
+  }
   orb = createOrb(orbHost, { palette: GL, tier, reducedMotion: still })
   setState('connecting')
   if (!still) {
@@ -454,6 +460,8 @@ async function endCall() {
   await new Promise<void>((r) => gsap.to(call, { autoAlpha: 0, duration: 0.6, ease: 'power2.in', onComplete: r }))
   orb?.dispose()
   orb = null
+  stageFrozen = false
+  stage?.setActive(true)
   const leaving = stage?.leave() ?? Promise.resolve()
   farewell.hidden = false
   if (!still) gsap.from(farewell.children, { y: 18, autoAlpha: 0, stagger: 0.1, duration: 0.8, ease: 'power3.out', delay: 0.4 })
@@ -489,5 +497,5 @@ typeForm.addEventListener('submit', (e) => {
 })
 $('end').addEventListener('click', endCall)
 
-document.addEventListener('visibilitychange', () => stage?.setActive(!document.hidden))
+document.addEventListener('visibilitychange', () => !stageFrozen && stage?.setActive(!document.hidden))
 body.dataset.theme = THEME

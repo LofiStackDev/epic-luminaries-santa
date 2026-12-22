@@ -132,9 +132,7 @@
   list-style: none;
   border-radius: 999px;
   border: 1px solid rgba(240, 212, 138, 0.22);
-  background: rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(0, 0, 0, 0.55);
 }
 .holo-picker button {
   display: inline-flex;

@@ -73,6 +73,12 @@ startSnow($<HTMLCanvasElement>('snow'), { color: GL.snow, reducedMotion: still }
 
 initFeatures({ tier, still })
 
+// pause looping CSS animations (lights, lanterns, flames, the luminary ring) while they're off screen
+{
+  const io = new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle('offscreen', !e.isIntersecting)), { rootMargin: '100px 0px' })
+  document.querySelectorAll('.lights, .art, .final-ring, .w-hero').forEach((el) => io.observe(el))
+}
+
 /* ---------- final ring of luminaries ---------- */
 {
   const FACES = [
@@ -95,6 +101,7 @@ initFeatures({ tier, still })
       .then(({ createCrystalRing }) => {
         ring = createCrystalRing(canvas, { palette: GL, tier, reducedMotion: still, words })
         ring.setProgress(progress)
+        ring.setActive(ScrollTrigger.isInViewport(canvas.parentElement!, 0.25))
       })
       .catch((err) => {
         console.warn('Crystal scene unavailable.', err)
@@ -106,6 +113,13 @@ initFeatures({ tier, still })
     once: true,
     onEnter: () => void load(),
   })
+  // the progress runs over the whole section, but the scene only renders while it fills the screen
+  ScrollTrigger.create({
+    trigger: '#crystal',
+    start: 'top 75%',
+    end: 'bottom 25%',
+    onToggle: (st) => ring?.setActive(st.isActive),
+  })
   ScrollTrigger.create({
     trigger: '#crystal',
     start: 'top bottom',
@@ -114,7 +128,6 @@ initFeatures({ tier, still })
       progress = st.progress
       ring?.setProgress(progress)
     },
-    onToggle: (st) => ring?.setActive(st.isActive),
   })
   canvas.parentElement!.addEventListener(
     'pointermove',

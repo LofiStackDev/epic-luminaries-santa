@@ -99,7 +99,18 @@ export function initFeatures(opts: { tier: 'low' | 'mid' | 'high'; still: boolea
       const size = fitCanvas(canvas, ctx, 1.5)
       type Spark = { x: number; y: number; vx: number; vy: number; life: number; max: number; r: number }
       let sparks: Spark[] = []
-      const flames = Array.from(canvas.parentElement!.querySelectorAll<HTMLElement>('.lantern-flame'))
+      const flameEls = Array.from(canvas.parentElement!.querySelectorAll<HTMLElement>('.lantern-flame'))
+      // flame positions relative to the canvas, measured on resize only (no layout reads per frame)
+      let flames: { x: number; y: number }[] = []
+      const measure = () => {
+        const c = canvas.getBoundingClientRect()
+        flames = flameEls.map((f) => {
+          const r = f.getBoundingClientRect()
+          return { x: r.left + r.width / 2 - c.left, y: r.top - c.top }
+        })
+      }
+      new ResizeObserver(measure).observe(canvas)
+      ScrollTrigger.create({ trigger: '#books', start: 'top 80%', onEnter: () => setTimeout(measure, 1600), onEnterBack: measure })
       let last = performance.now()
       const loop = (now: number) => {
         requestAnimationFrame(loop)
@@ -108,7 +119,6 @@ export function initFeatures(opts: { tier: 'low' | 'mid' | 'high'; still: boolea
         if (!view.on || document.hidden) return
         const { w, h } = size
         ctx.clearRect(0, 0, w, h)
-        const c = canvas.getBoundingClientRect()
         const meet = { x: w / 2, y: h * 0.13 }
         const halo = ctx.createRadialGradient(meet.x, meet.y, 0, meet.x, meet.y, Math.min(w, h) * 0.42)
         halo.addColorStop(0, 'rgba(255, 217, 138, 0.24)')
@@ -118,8 +128,7 @@ export function initFeatures(opts: { tier: 'low' | 'mid' | 'high'; still: boolea
         if (!still) {
           for (const f of flames) {
             if (Math.random() > 0.45) continue
-            const r = f.getBoundingClientRect()
-            sparks.push({ x: r.left + r.width / 2 - c.left + (Math.random() - 0.5) * 6, y: r.top - c.top, vx: 0, vy: -22 - Math.random() * 24, life: 0, max: 2.6 + Math.random() * 1.6, r: 0.6 + Math.random() * 1.3 })
+            sparks.push({ x: f.x + (Math.random() - 0.5) * 6, y: f.y, vx: 0, vy: -22 - Math.random() * 24, life: 0, max: 2.6 + Math.random() * 1.6, r: 0.6 + Math.random() * 1.3 })
           }
         }
         ctx.fillStyle = GL.orb.hi
@@ -165,6 +174,14 @@ export function initFeatures(opts: { tier: 'low' | 'mid' | 'high'; still: boolea
       const size = fitCanvas(canvas, ctx, 1.75)
       type Mote = { a: number; r: number; v: number; life: number }
       let motes: Mote[] = []
+      let centre = { x: 0, y: 0, r: 0 }
+      const measure = () => {
+        const pr = photo.getBoundingClientRect()
+        const cr = canvas.getBoundingClientRect()
+        centre = { x: pr.left + pr.width / 2 - cr.left, y: pr.top + pr.height / 2 - cr.top, r: pr.width / 2 + 12 }
+      }
+      new ResizeObserver(measure).observe(canvas)
+      ScrollTrigger.create({ trigger: '#memorial', start: 'top 80%', onEnter: () => setTimeout(measure, 1500), onEnterBack: measure })
       let last = performance.now()
       let t = 0
       const loop = (now: number) => {
@@ -183,11 +200,7 @@ export function initFeatures(opts: { tier: 'low' | 'mid' | 'high'; still: boolea
         }
         time.textContent = `0:${String(Math.max(0, Math.ceil(LEN - played))).padStart(2, '0')}`
         const { w, h } = size
-        const pr = photo.getBoundingClientRect()
-        const cr = canvas.getBoundingClientRect()
-        const cx = pr.left + pr.width / 2 - cr.left
-        const cy = pr.top + pr.height / 2 - cr.top
-        const R = pr.width / 2 + 12
+        const { x: cx, y: cy, r: R } = centre
         const maxBar = Math.min(w, h) * 0.15
         ctx.clearRect(0, 0, w, h)
         const glow = ctx.createRadialGradient(cx, cy, R * 0.8, cx, cy, R + maxBar * 2)
