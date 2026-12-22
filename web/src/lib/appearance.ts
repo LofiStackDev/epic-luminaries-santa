@@ -16,8 +16,12 @@ export type Appearance = {
   quote?: string;
   /** Small print under the call form. */
   note?: string;
+  /** The greeting for a visitor who gave a first name; {name} is filled in. */
+  hello?: string;
   /** Spoken when a call goes on after the caller left an email address. */
   resume?: string;
+  /** After a call, on the way to the wishlist; the second part is set in the accent style. */
+  farewell?: [string, string];
   /** File names in content/<slug>/media, or full URLs. */
   media?: { poster?: string; wave?: string; idle?: string; talk?: string };
 };

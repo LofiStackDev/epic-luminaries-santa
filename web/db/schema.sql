@@ -39,6 +39,15 @@ CREATE TABLE IF NOT EXISTS call_extensions (
 ALTER TABLE call_extensions ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
 ALTER TABLE call_extensions ADD COLUMN IF NOT EXISTS sheet_synced_at timestamptz;
 
+-- Signups from the wishlist page. Everyone here ticked the consent box: aged 13
+-- or older, or a parent, and happy to get emails from Epic Luminaries about it.
+CREATE TABLE IF NOT EXISTS wishlist_signups (
+  email      text PRIMARY KEY,                        -- lower case
+  feature    text,                                    -- talk | books | memorial | all: what they would use first
+  source     text,                                    -- the persona they came from
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- ONE shared chunk table and ONE shared vector index for every persona,
 -- always filtered by persona_id. Never a table or collection per persona.
 CREATE TABLE IF NOT EXISTS knowledge_chunks (

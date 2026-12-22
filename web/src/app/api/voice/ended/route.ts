@@ -13,7 +13,7 @@ import { saveCallSummary } from "@/lib/voice/summary";
 import { readTicket } from "@/lib/voice/ticket";
 
 export async function POST(req: Request) {
-  if (rateLimited(req, 20)) return new Response(null, { status: 429 });
+  if (rateLimited(req, "ended", 20)) return new Response(null, { status: 429 });
   const body = await req.json().catch(() => null);
   const call = readTicket(body?.ticket);
   const persona = call && (await getPersona(call.slug));

@@ -72,6 +72,15 @@ export default function Conversation({ persona, chat, notice, onAsk, onCall }: P
             {m.debug && open.has(i) && <DebugPanel d={m.debug} />}
           </div>
         ))}
+        {!chat.started && (
+          <div className="chips">
+            {persona.suggestedQuestions.map((q) => (
+              <button key={q} type="button" className="chip" onClick={() => onAsk(q)}>
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
         {notice && (
           <p className="notice" role="status">
             {notice}

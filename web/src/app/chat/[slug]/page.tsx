@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { getPersona } from "@/lib/personas";
-import ChatClient from "./ChatClient";
+import PersonaPage from "./PersonaPage";
 
 async function ChatLoader({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -10,7 +10,7 @@ async function ChatLoader({ params }: { params: Promise<{ slug: string }> }) {
   const p = await getPersona(slug);
   if (!p) notFound();
   return (
-    <ChatClient
+    <PersonaPage
       persona={{
         slug: p.slug,
         name: p.name,

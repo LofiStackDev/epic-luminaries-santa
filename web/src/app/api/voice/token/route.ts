@@ -32,7 +32,7 @@ async function agentToken(agentId: string): Promise<string | null> {
 
 export async function POST(req: Request) {
   if (!process.env.ELEVEN_API_KEY) return fail(500, "Voice calls are not configured");
-  if (rateLimited(req, 10)) return fail(429, "Too many calls. Wait a minute and try again.");
+  if (rateLimited(req, "call", 10)) return fail(429, "Too many calls. Wait a minute and try again.");
 
   const slug = new URL(req.url).searchParams.get("slug") || "";
   const persona = /^[a-z0-9-]{1,63}$/.test(slug) ? await getPersona(slug) : null;

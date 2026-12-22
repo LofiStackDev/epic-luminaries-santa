@@ -21,16 +21,21 @@
   "appearance": {
     "theme": "christmas",
     "tag": "Christmas special",
-    "status": "The North Pole line is open",
+    "status": "Santa is taking calls from Christmas Eve",
     "headline": [
       "Santa is",
       "on the line"
     ],
-    "lede": "Call Santa Claus and talk out loud, or type to him. Ask about the elves, the reindeer, or how he visits every home in one night.",
+    "lede": "Knock on Santa's door for two free minutes. Talk out loud or type, in your own language, then meet the 45 luminaries who stay on the line all year.",
     "role": "Guest luminary · North Pole",
     "epithet": "Keeper of the Nice List",
     "quote": "Ask me about the elves, the reindeer or the wish at the top of your list.",
-    "note": "Santa is an AI character made by Epic Luminaries and never asks for personal details. Calls last 2 minutes; a grown-up can leave an email address for 2 more, and we save it with a short summary of the call.",
+    "note": "Santa is an AI character made by Epic Luminaries and never asks for personal details. Grown-ups, please stay close to little ones.",
+    "hello": "Ho ho ho! Well hello there, {name}, and a very merry welcome to the North Pole! The elves are humming, the cocoa is warm, and I have a moment to chat. What's on your mind today?",
+    "farewell": [
+      "He's sending you to meet his friends,",
+      "the luminaries"
+    ],
     "media": {
       "poster": "santa-poster.jpg",
       "wave": "santa-wave.mp4",

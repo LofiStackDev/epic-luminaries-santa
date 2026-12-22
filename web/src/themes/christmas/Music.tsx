@@ -63,13 +63,13 @@ export default function Music() {
   };
 
   return (
-    <button type="button" className="btn-sound" aria-pressed={on} aria-label="Music" onClick={toggle} data-no-music>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M9 18V6l10-2v12" />
-        <circle cx="6.5" cy="18" r="2.5" />
-        <circle cx="16.5" cy="16" r="2.5" />
-        {!on && <path d="M3 3l18 18" />}
-      </svg>
+    <button type="button" className="sound" aria-pressed={on} aria-label="Music" onClick={toggle} data-no-music>
+      <span className="sound-bars" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+      </span>
       <span>{on ? "Music on" : "Music off"}</span>
     </button>
   );

@@ -76,6 +76,8 @@ export function useChat(persona: PersonaView) {
     started: messages.length > 1,
     cost: messages.reduce((s, m) => s + (m.debug?.total_cost_usd ?? 0), 0),
     send,
+    /** Change the opening greeting, as long as nothing else was said. */
+    greet: (text: string) => setMessages((ms) => (ms.length > 1 ? ms : [{ role: "assistant", content: text }])),
     /** Add what was said on a call, so the visitor can carry on by text. */
     addTranscript: (t: Msg[]) => setMessages((ms) => (ms.length > 1 ? [...ms, ...t] : t)),
   };

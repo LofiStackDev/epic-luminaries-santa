@@ -1,0 +1,36 @@
+/* Decoration for a snowy Christmas page: candy-cane edges, a garland with string
+   lights, falling snow, a sleigh and a North Pole scene. The page sets --edge
+   (width of the candy canes) and --scene-h (height of the scene). */
+
+.xm-sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; opacity: .7; pointer-events: none; }
+.xm-cane {
+  position: fixed; top: 0; bottom: 0; width: var(--edge); z-index: 3; pointer-events: none;
+  background: repeating-linear-gradient(-45deg, #c8102e 0 10px, #fff 10px 20px);
+}
+.xm-cane-left { left: 0; }
+.xm-cane-right { right: 0; }
+.xm-garland { position: absolute; top: 0; left: var(--edge); right: var(--edge); height: 36px; z-index: 3; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='36'%3E%3Cg fill='%231d6b45'%3E%3Ccircle cx='0' cy='6' r='13'/%3E%3Ccircle cx='20' cy='9' r='13'/%3E%3Ccircle cx='40' cy='6' r='13'/%3E%3Ccircle cx='60' cy='9' r='13'/%3E%3Ccircle cx='80' cy='6' r='13'/%3E%3Ccircle cx='100' cy='9' r='13'/%3E%3Ccircle cx='120' cy='6' r='13'/%3E%3C/g%3E%3Cg fill='%23175536'%3E%3Ccircle cx='10' cy='4' r='8'/%3E%3Ccircle cx='50' cy='5' r='8'/%3E%3Ccircle cx='90' cy='4' r='8'/%3E%3C/g%3E%3Ccircle cx='30' cy='25' r='6.5' fill='%23c8102e'/%3E%3Ccircle cx='28' cy='23' r='1.8' fill='%23fff' opacity='.6'/%3E%3Ccircle cx='90' cy='26' r='5.5' fill='%23c9a24a'/%3E%3Ccircle cx='88.5' cy='24.5' r='1.5' fill='%23fff' opacity='.6'/%3E%3Ccircle cx='62' cy='24' r='3.5' fill='%23fff'/%3E%3C/svg%3E") repeat-x top left; }
+.xm-lights { position: absolute; top: 22px; left: var(--edge); right: var(--edge); height: 90px; z-index: 2; pointer-events: none; overflow: hidden; }
+.xm-lights .bulb, .xm-scene .tl { filter: drop-shadow(0 0 6px currentColor); animation: xm-twinkle 3s ease-in-out infinite; }
+.xm-scene { position: absolute; left: 0; right: 0; bottom: 0; height: var(--scene-h); z-index: 0; pointer-events: none; }
+.xm-scene svg { display: block; width: 100%; height: 100%; }
+.xm-scene .star { filter: drop-shadow(0 0 10px #ffd34d); }
+.xm-baubles { position: absolute; top: 18px; z-index: 1; display: none; gap: 14px; pointer-events: none; }
+.xm-left { left: calc(var(--edge) + 8px); }
+.xm-right { right: calc(var(--edge) + 8px); }
+.xm-baubles .orn { position: relative; width: 44px; padding-top: var(--len); transform-origin: top center; animation: xm-sway 4s ease-in-out infinite alternate; }
+.xm-baubles .orn-string { position: absolute; top: 0; left: 50%; width: 1.5px; height: calc(var(--len) + 2px); background: #f1d58a; }
+.xm-sleigh { position: absolute; top: 150px; left: 0; width: 220px; z-index: 0; pointer-events: none; filter: drop-shadow(0 0 8px rgba(255, 215, 106, .6)); animation: xm-fly 26s linear 2s infinite backwards; }
+@keyframes xm-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes xm-fly {
+  0% { transform: translate(-260px, 40px) rotate(-6deg); }
+  45%, 100% { transform: translate(110vw, -30px) rotate(-6deg); }
+}
+@media (min-width: 1541px) { .xm-baubles { display: flex; } }
+@media (prefers-reduced-motion: reduce) { .xm-sleigh { display: none; } }
+@keyframes xm-twinkle { 50% { opacity: .45; } }
+@media (max-width: 560px) {
+  .xm-garland { height: 28px; background-size: 96px 28px; }
+  .xm-lights { top: 18px; height: 60px; }
+  .xm-sleigh { top: 110px; width: 150px; }
+}

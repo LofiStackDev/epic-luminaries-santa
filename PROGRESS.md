@@ -12,6 +12,7 @@ Running log for the Epic Luminaries prototype. Newest status first.
 | 4. Voice | done | live (2026-12-22): worker runs on native Windows; token route returns 201/404/400 as designed; `agent/tests/live_call.py` passes with a scripted caller (greeting, spoken answer, interruption in about 0.9 s, transcripts, hang-up after 30.5 s of silence, usage_log row). Browser call in Chrome also works, with Soundpad playing the caller's lines: live transcript, spoken answer, interruption, hang-up button. |
 | 5. Second persona + README | done | `odessa-quill` added with a content folder only; `scripts/dev/persona-isolation.ts` passes (neither persona retrieves the other's notes). README written. |
 | 6. UI from `epic-luminaries-santa` | done | 2026-12-22, in the browser: Santa and Odessa text chat with the debug panel, home page, calls in Chrome (typed question, mute, End call, denied microphone, 30 s silence hang-up), phone width. Typecheck, lint and `next build` pass. |
+| 8. New UI and wishlist page | done, not online yet | 2026-12-23: see the section below. |
 | 7. Vercel + LiveKit Cloud | done | 2026-12-22: live at https://epic-luminaries-three.vercel.app behind Vercel login, with a free Neon database. Tested online: pages, clips, chat with both personas, AI disclosure, voice token (201/404), 401 on a bad brain key. The voice worker is hosted on LiveKit Cloud (Mumbai, free plan). Scripted call through the live site: greeting 3.2 s, answers 5.3 s and 3.2 s, interruption 0.6 s, hang-up after 31 s of silence, usage logged in Neon. Chrome call from the live site: greeting about 6 s after the click, typed question answered, End call works. Waking a sleeping worker is not tested. |
 
 ## Blocked on (needs the user)
@@ -30,6 +31,27 @@ npm run dev                          # http://localhost:3000/chat/santa
 ```
 
 Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk-preview.ts santa` (from `web/`). Live brain check, with the dev server running: `npx tsx scripts/dev/brain-live.ts` (about $0.002).
+
+## New UI: forest film and wishlist page (2026-12-23, at the user's request)
+
+- **Source:** version 3 of https://github.com/EsamAhmed1/epic-luminaries-santa, ported to React. The brain, calls,
+  2-minute limit, email popup and Google Sheet copy are unchanged.
+- **Flow:** scroll film to the cabin, first name, call, farewell, then `/wishlist`. "Write to Santa" opens the text chat,
+  which that design did not have, so it was styled to match. So was the email popup.
+- **Themes are now whole pages** (`web/src/themes`), sharing `useCall` and `useChat`. The plain cream page is still
+  there for personas without a theme.
+- **Wishlist signups** go to a new table, `wishlist_signups`. Run `migrate` online before the site goes live with this.
+  `persona.json` changed too, so run `ingest` as well. Both are safe to repeat.
+- **Not carried over:** the language picker (Santa follows the caller's language), the scripted replies, the browser
+  voice, and the two older versions of the design.
+- **Fixed on the way:** chat and calls shared one per-minute counter; each now has its own.
+- **Tested locally on 2026-12-23** with a throwaway database: two real short calls (computer and phone size) with the
+  greeting by name, a typed question, popup, extension, farewell and wishlist (the popup test used 22 and 14 seconds
+  instead of 2 minutes, because the limit itself did not change; ElevenLabs' built-in model stood in for our brain); blocked microphone; text chat; signup new,
+  repeated, invalid, without consent and too many, plus the hidden anti-spam field; reduced motion; the plain page; unknown persona. Not
+  tested on a real phone.
+- **Slip during testing:** the first local call used the live Google Sheet address and left one row
+  (`caller-test@example.com`) there. For local tests, set `SHEET_WEBHOOK_URL` to empty.
 
 ## Calls on ElevenLabs agents (2026-12-23, at the user's request)
 
@@ -121,7 +143,8 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
   - Each call logs seconds per stage, without the words: look for `timing` and `brain warm-up` in `lk agent logs`.
 - After a worker is killed rather than stopped with Ctrl-C, LiveKit may keep sending it calls for a short while, so the next greeting can take about 17 s.
 - **Prompt cache:** an identical repeated request hit the cache (2147 of 2150 tokens). OpenAI needs at least 1,024 tokens to cache, and the fixed prefix is a little under that (about 930 tokens), so follow-up turns in a chat got 0 cached tokens (seen in the browser test). Cost effect today is about $0.0001 per message.
-- The reference repo has no license file. Its artwork, clips and code are reused here on the assumption that Epic Luminaries owns it; confirm before a public launch.
+- Neither design repo has a license file. Their artwork, clips, film and code are reused on the assumption that Epic Luminaries owns them; confirm before a public launch, and check that the plans used to generate the film allow commercial use.
+- The wishlist page's claims (45 luminaries, encryption, prices) came with the design and were not checked.
 - Vercel: the build copies persona media from `content/`, which sits outside `web/`. Keep "Include source files outside of the Root Directory" on.
 - **Going public:** the Vercel login is what protects the OpenAI and ElevenLabs credit. The rate limits on chat and voice tokens are in memory and per server instance. Add shared limits before removing the login.
 - **Site unreachable at times from this PC:** on 2026-12-23 two of the addresses that DNS gives for the Vercel site (64.29.17.131 and 216.198.79.131) did not answer from this network, while others did. When DNS hands those out, the site does not load here. This probably also explains the Chrome timeouts on 2026-12-22. Cause not found.

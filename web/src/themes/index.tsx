@@ -2,22 +2,16 @@
 
 import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
+import type { PersonaView } from "@/lib/appearance";
 
-export type Phase = "intro" | "chat" | "call";
-
-// A theme is a set of colours in CSS (.lum[data-theme="<name>"]) plus optional
-// decoration. Personas pick one by name in persona.json, so many can share it.
-type Theme = {
-  Backdrop: ComponentType<{ phase: Phase }>;
-  /** Background music switch, shown on the intro only. */
-  Music?: ComponentType;
-};
+// A theme is a whole page for a persona: intro, call and text chat. The words,
+// clips and voice still come from the persona, so many personas can share one.
+// Personas pick a theme by name in persona.json. Without one they get the
+// default look in app/chat/[slug]/ChatClient.tsx.
+type Theme = { Page: ComponentType<{ persona: PersonaView }> };
 
 const THEMES: Record<string, Theme> = {
-  christmas: {
-    Backdrop: dynamic(() => import("./christmas/Backdrop"), { ssr: false }),
-    Music: dynamic(() => import("./christmas/Music"), { ssr: false }),
-  },
+  christmas: { Page: dynamic(() => import("./christmas/ChristmasPage")) },
 };
 
 export const getTheme = (name?: string): Theme | undefined =>

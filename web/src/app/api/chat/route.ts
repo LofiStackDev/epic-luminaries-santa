@@ -8,7 +8,7 @@ import { errorResponse, runBrain } from "@/lib/brain/brain";
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
-  if (rateLimited(req, Number(process.env.CHAT_RATE_LIMIT_PER_MIN || 20))) {
+  if (rateLimited(req, "chat", Number(process.env.CHAT_RATE_LIMIT_PER_MIN || 20))) {
     return Response.json({ error: { message: "Too many requests, slow down a little." } }, { status: 429 });
   }
   try {

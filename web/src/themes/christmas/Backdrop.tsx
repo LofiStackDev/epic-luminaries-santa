@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Phase } from "..";
 import { lightsSvg, ornamentsHtml, sceneSvg, SLEIGH_SVG } from "./drawings";
 import { startSnow } from "./snow";
 
@@ -29,7 +28,8 @@ function useDrawing(draw: (w: number, h: number) => string) {
   return ref;
 }
 
-export default function Backdrop({ phase }: { phase: Phase }) {
+/** A snowy Christmas night around the page. */
+export default function Backdrop() {
   const lights = useDrawing(lightsSvg);
   const scene = useDrawing(sceneSvg);
   const sky = useRef<HTMLCanvasElement>(null);
@@ -43,13 +43,9 @@ export default function Backdrop({ phase }: { phase: Phase }) {
       <div className="xm-garland" />
       <div ref={lights} className="xm-lights" />
       <div ref={scene} className="xm-scene" />
-      {phase === "intro" && (
-        <>
-          <div className="xm-baubles xm-left" dangerouslySetInnerHTML={{ __html: ornamentsHtml("left") }} />
-          <div className="xm-baubles xm-right" dangerouslySetInnerHTML={{ __html: ornamentsHtml("right") }} />
-          <div className="xm-sleigh" dangerouslySetInnerHTML={{ __html: SLEIGH_SVG }} />
-        </>
-      )}
+      <div className="xm-baubles xm-left" dangerouslySetInnerHTML={{ __html: ornamentsHtml("left") }} />
+      <div className="xm-baubles xm-right" dangerouslySetInnerHTML={{ __html: ornamentsHtml("right") }} />
+      <div className="xm-sleigh" dangerouslySetInnerHTML={{ __html: SLEIGH_SVG }} />
     </div>
   );
 }

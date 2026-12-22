@@ -9,6 +9,15 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [{ source: "/", destination: "/chat/santa", permanent: false }];
   },
+  // The film is large and hardly ever changes: let browsers keep it for a month.
+  async headers() {
+    return [
+      {
+        source: "/themes/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

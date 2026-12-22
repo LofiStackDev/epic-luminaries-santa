@@ -62,7 +62,7 @@ You need Docker and Node.js.
    npm run dev
    ```
 
-3. Open http://localhost:3000/chat/santa. There is no home page: `/` goes to Santa (set in
+3. Open http://localhost:3000/chat/santa. The page after a call is http://localhost:3000/wishlist. There is no home page: `/` goes to Santa (set in
    `web/next.config.ts`), and every other persona is at `/chat/<slug>`.
 4. For calls, give the persona a voice and an agent (next two sections).
 
@@ -151,6 +151,16 @@ sheet don't reach the database, and a row deleted from the database stays in the
 
 The rows go to a tab called "Call emails". You can move its columns and add your own, but keep the headings.
 
+## The wishlist page
+
+After a call, Santa's page moves on to `/wishlist`, where visitors can leave an email address. To see the signups:
+
+```sql
+SELECT created_at, email, feature, source FROM wishlist_signups ORDER BY created_at DESC;
+```
+
+The buttons to the main site use the address in `web/src/lib/site.ts`. Signups are not copied to the Google Sheet.
+
 ## Add a persona
 
 1. Create `content/<slug>/persona.json`:
@@ -189,13 +199,16 @@ the name, and a monogram of the initials as the portrait.
 | `lede` | Paragraph under the headline |
 | `role`, `epithet`, `quote` | Text on the portrait card |
 | `note` | Small print under the form |
+| `hello` | Greeting for a visitor who gave a first name. `{name}` is replaced. |
+| `farewell` | Two lines shown after a call, for example `["He's sending you to meet his friends,", "the luminaries"]` |
 | `media` | `poster` (image), `wave` (intro clip), `idle` and `talk` (call clips). File names in `content/<slug>/media/`, or `https://` URLs. |
 
 Clips play muted and loop. Keep them short, without sound, and under about 1 MB. Ingest and
 `npm run build` copy the media folder to `web/public/personas/<slug>/`, which git ignores.
 
-A new persona needs no code. A new *theme* does: add its colours as `.lum[data-theme="<name>"]` in a CSS
-file imported by `src/app/layout.tsx`, and its optional decoration to the list in `src/themes/index.tsx`.
+A new persona needs no code. A new *theme* does: a theme is a whole page component, listed in
+`src/themes/index.tsx`. It gets the persona and builds on `useChat` and `useCall`, so it only decides how things
+look. Keep its CSS inside its own wrapper class, as `.xmas-film` does.
 
 ## Environment variables
 

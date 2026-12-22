@@ -57,7 +57,7 @@ type Props = {
   name: string;
   media: Appearance["media"];
   /** still: the poster. wave: the hello clip. live: listening and talking clips. */
-  mode: "wave" | "live";
+  mode: "still" | "wave" | "live";
   talking?: boolean;
   className?: string;
 };

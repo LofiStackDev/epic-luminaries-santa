@@ -1,0 +1,348 @@
+/* Shared by the Christmas pages: colours, type, buttons and the top bar.
+   Rules start with :where(.xmas), which adds no weight, so each page can override them. */
+
+/*
+ * Two art directions, one set of components.
+ * Storybook: an ink-drawn Christmas on deep pine, cream paper, a red wax seal.
+ * Gilded:    Epic Luminaries' gold leaf on midnight, one Christmas red.
+ */
+.xmas {
+  --bg: #8a0d1b;
+  --bg-2: #a3111f;
+  --bg-3: #b8152a;
+  --ink: #fff8ee;
+  --ink-2: #ffe4da;
+  --muted: #f2bdb3;
+  --line: rgba(255, 241, 223, 0.2);
+  --line-strong: rgba(255, 241, 223, 0.42);
+  --gold: #f2c14e;
+  --gold-hi: #ffd98a;
+  --gold-deep: #a8822c;
+  --accent: #c8102e;
+  --accent-hi: #ff5a66;
+  --glow: #ffd98a;
+  --panel: linear-gradient(170deg, #fffaf2, #f4eee6);
+  --panel-solid: #fbf7f1;
+  --paper: #fbf7f1;
+  --paper-ink: #2b1714;
+  --paper-muted: #7a5f59;
+  --paper-line: rgba(60, 26, 20, 0.16);
+  --btn-ink: #ffffff;
+  --btn-bg: linear-gradient(180deg, #23874f, #1d6b45 55%, #0b4d2d);
+  --shadow: 0 34px 80px -34px rgba(40, 0, 6, 0.75);
+
+  --f-display: var(--font-cormorant), 'Times New Roman', serif;
+  --f-display-weight: 500;
+  --f-emph: var(--font-cormorant), 'Times New Roman', serif;
+  --f-body: var(--font-manrope), var(--font-hind), 'Segoe UI', system-ui, sans-serif;
+  --f-name: var(--font-cormorant), 'Times New Roman', serif;
+  --f-hand: var(--font-caveat), 'Segoe Print', cursive;
+  --f-mono: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+  --display-track: -0.015em;
+}
+
+.xmas {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.6 var(--f-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+:where(.xmas) a {
+  color: inherit;
+}
+
+:where(.xmas) h1,
+:where(.xmas) h2,
+:where(.xmas) h3 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: var(--f-display-weight);
+  letter-spacing: var(--display-track);
+  text-wrap: balance;
+  line-height: 1.02;
+}
+
+:where(.xmas) p {
+  margin: 0;
+}
+
+:where(.xmas) em {
+  font-family: var(--f-emph);
+  font-style: italic;
+}
+
+.xmas em {
+  color: var(--gold);
+}
+
+.xmas ::selection {
+  background: var(--gold);
+  color: #120c02;
+}
+
+:where(.xmas) :focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+:where(.xmas) .skip {
+  position: fixed;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--gold);
+  color: #120c02;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+:where(.xmas) .skip:focus {
+  top: 12px;
+}
+
+/* ---------- top bar ---------- */
+:where(.xmas) .topbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: calc(env(safe-area-inset-top, 0px) + 18px) clamp(16px, 4vw, 44px) 14px;
+  pointer-events: none;
+}
+
+:where(.xmas) .topbar > * {
+  pointer-events: auto;
+}
+
+:where(.xmas) .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+:where(.xmas) .brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line-strong), 0 0 24px -4px rgba(240, 200, 110, 0.6);
+}
+
+.xmas .brand-name {
+  font: 600 19px/1 var(--f-display);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+:where(.xmas) .topbar-tag {
+  font: 500 11px/1 var(--f-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+}
+
+:where(.xmas) .topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+:where(.xmas) .toplink {
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  transition: border-color 0.25s, background 0.25s;
+}
+
+:where(.xmas) .toplink:hover {
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--bg-3) 70%, transparent);
+}
+
+/* ---------- buttons ---------- */
+:where(.xmas) .btn {
+  --h: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: var(--h);
+  padding: 0 24px;
+  border-radius: 999px;
+  border: 0;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s, background 0.25s, border-color 0.25s, color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(.xmas) .btn svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+:where(.xmas) .btn-primary {
+  color: var(--btn-ink);
+  background: var(--btn-bg);
+}
+
+.xmas .btn-primary {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 14px 34px -14px rgba(8, 50, 28, 0.9);
+}
+
+:where(.xmas) .btn-primary:hover {
+  transform: translateY(-2px);
+}
+
+:where(.xmas) .btn-primary:active {
+  transform: translateY(0) scale(0.98);
+}
+
+:where(.xmas) .btn-quiet {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  border: 1px solid var(--line-strong);
+}
+
+:where(.xmas) .btn-quiet:hover {
+  border-color: var(--gold);
+  color: var(--gold-hi);
+}
+
+:where(.xmas) .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ---------- sound toggle ---------- */
+:where(.xmas) .sound {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+:where(.xmas) .sound-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+:where(.xmas) .sound-bars i {
+  width: 2px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--gold);
+  transition: height 0.3s;
+}
+
+:where(.xmas) .sound[aria-pressed='true'] .sound-bars i {
+  animation: eq 0.9s ease-in-out infinite;
+}
+
+:where(.xmas) .sound[aria-pressed='true'] .sound-bars i:nth-child(2) {
+  animation-delay: -0.3s;
+}
+
+:where(.xmas) .sound[aria-pressed='true'] .sound-bars i:nth-child(3) {
+  animation-delay: -0.6s;
+}
+
+:where(.xmas) .sound[aria-pressed='true'] .sound-bars i:nth-child(4) {
+  animation-delay: -0.15s;
+}
+
+@keyframes eq {
+  0%,
+  100% {
+    height: 3px;
+  }
+  50% {
+    height: 12px;
+  }
+}
+
+/* ---------- small shared bits ---------- */
+:where(.xmas) .status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 500 12px/1.2 var(--f-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+:where(.xmas) .live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6);
+  animation: live 2s infinite;
+}
+
+@keyframes live {
+  70% {
+    box-shadow: 0 0 0 9px rgba(74, 222, 128, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0);
+  }
+}
+
+:where(.xmas) .eyebrow {
+  font: 500 12px/1.2 var(--f-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+@media (max-width: 720px) {
+  :where(.xmas) .topbar {
+    gap: 10px;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 14px);
+  }
+  :where(.xmas) .topbar-tag,
+:where(.xmas) .toplink {
+    display: none;
+  }
+  :where(.xmas) .brand-name {
+    font-size: 13px;
+  }
+}
+.xmas {
+  color-scheme: dark;
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+}

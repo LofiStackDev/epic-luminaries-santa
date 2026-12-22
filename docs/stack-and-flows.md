@@ -1,7 +1,7 @@
 # Epic Luminaries: stack and flows
 
 How the prototype is built and what happens on each request. Checked against the code on 23 December 2026
-(commit `842b8d3`).
+(the version with the forest film and the wishlist page).
 The same document as a PDF: [stack-and-flows.pdf](stack-and-flows.pdf).
 
 Epic Luminaries lets people talk with AI characters by text or by voice. One exists today: Santa Claus, who
@@ -45,30 +45,36 @@ same knowledge, rules and memory in either one. The ElevenLabs agent adds only h
 
 ### What a visitor sees
 
-There is one page per persona, `/chat/<slug>`, with three screens. Moving between them does not reload the page,
-so the conversation carries over.
+There is one page per persona, `/chat/<slug>`. Moving between its screens does not reload the page, so the
+conversation carries over. Santa's page ends at a second page, `/wishlist`.
 
 ```mermaid
 flowchart LR
-  Home["/"] -->|redirect| Intro["Intro<br/>portrait, suggested questions"]
-  Intro -->|type or pick a question| Chat["Text chat"]
-  Intro -->|Call| Phone["Voice call<br/>2 minutes"]
+  Home["/"] -->|redirect| Intro["Intro<br/>walk to the cabin, first name"]
+  Intro -->|write| Chat["Text chat<br/>suggested questions"]
+  Intro -->|knock and call| Phone["Voice call<br/>2 minutes"]
   Chat -->|Call| Phone
   Phone -->|time is up| Popup["Popup<br/>email for 2 more minutes"]
   Popup -->|valid address, once| Phone
-  Popup -->|End call| Chat
-  Phone -->|call ends, transcript added| Chat
+  Popup -->|End call| Bye["Farewell<br/>5 seconds"]
+  Phone -->|call ends| Bye
+  Bye -->|by itself| Wish["Wishlist page<br/>email signup"]
+  Bye -->|stay and write, transcript added| Chat
 ```
 
-If nothing was said on a call that started from the intro, for example because the microphone was blocked, the
-visitor goes back to the intro with a short message. The look (colours, snow, music) is a **theme**, which a
-persona picks by name.
+If a call can't start or is cut off, for example because the microphone is blocked, the visitor goes back to the
+screen they called from, with a short message, and there is no farewell. The name is only used in the greeting. It
+stays in the browser until the tab is closed, but it is part of the conversation that is sent to the model.
+
+This look is the `christmas` **theme**. A theme is a complete page that a persona picks by name. A persona without
+one gets the plain cream page: intro with suggested questions, chat and call, and back to the chat after a call.
 
 ## The stack
 
 | Layer | What we use | What it does |
 |---|---|---|
 | Web app | Next.js 16.5.3, React 19.3.1, TypeScript 5.9, Tailwind CSS 4.3 | Pages, API routes and the brain |
+| Motion | GSAP 3.15, Lenis 1.3, Three.js 0.188 | The scroll film, the wishlist page's movement and its portrait of dots |
 | Voice in the browser | `@elevenlabs/client` 1.44 | Microphone, speaker, live captions |
 | Voice calls | ElevenLabs agents, one private agent per persona | Runs each call and decides when the caller has finished speaking |
 | Language model | OpenAI `gpt-6-luna`, reasoning off | Writes answers and conversation summaries |
@@ -99,6 +105,7 @@ Cloud was deleted on 23 December 2026.
 | `POST /api/chat` | The page | Answers a typed message |
 | `POST /api/voice/token` | The page | Starts a call, or adds 2 minutes for an email address |
 | `POST /api/voice/ended` | The page | Logs the length of a call and completes its summary |
+| `POST /api/wishlist` | The wishlist page | Saves an email address for the wishlist |
 | `POST /api/brain/v1/chat/completions` | The ElevenLabs agent, with the secret key | Answers a spoken turn |
 | `GET /api/brain/v1/models` | Anyone with the secret key | Lists the personas |
 
@@ -110,8 +117,9 @@ Cloud was deleted on 23 December 2026.
 | `web/src/lib/brain/` | The brain: request handling, history, prompt |
 | `web/src/lib/rag/retrieval.ts` | The small-talk gate and the search |
 | `web/src/lib/llm/` | The client for the model and embeddings, and cost estimates |
-| `web/src/app/` | The chat page and the API routes |
-| `web/src/themes/` | Decoration that personas can share, such as the Christmas scene |
+| `web/src/app/` | The chat page, the wishlist page and the API routes |
+| `web/src/app/chat/[slug]/useCall.ts`, `useChat.ts` | The call and the chat without any look; every theme uses them |
+| `web/src/themes/` | Page designs that personas can share, such as the Christmas one |
 | `web/src/lib/voice/` | Call limits, call tickets, call summaries |
 | `web/scripts/` | Database setup, loading personas, setting a voice, creating the voice agents |
 | `agent/agent.py` | The earlier LiveKit voice worker, not in use |
@@ -233,7 +241,7 @@ sequenceDiagram
   Note over B,P: 4. Hang up
   B->>W: length (and transcript after an extended call)
   W->>P: log the call, complete the summary
-  B->>B: transcript joins the text chat
+  B->>B: farewell, then the wishlist page
 ```
 
 - **The limit is ElevenLabs' own.** Its agent ends every conversation after 120 seconds, whatever the page does.
@@ -255,7 +263,7 @@ sequenceDiagram
 | Microphone blocked | A message asking them to allow it, or to type instead |
 | No token, for example because the ElevenLabs minutes are used up | "The line is busy or not working right now", and typing still works |
 | Cut off in the middle | A message that the call was cut off; the transcript so far is kept in the chat |
-| Second part doesn't connect | A message, and back to the chat. The address is already saved by then. |
+| Second part doesn't connect | A message, and back to where the call started. The address is already saved by then. |
 
 If the visitor closes the tab during a call, the page reports nothing: the length is not logged, and an extended
 call keeps the summary of its first part only.
@@ -268,10 +276,12 @@ call keeps the summary of its first part only.
 | Earlier messages, during a call | Sent along with the call: the last 60, up to 1,000 characters each | That call |
 | Summary of older turns, from 12 turns on | `conversation_summaries` | No end date |
 | Email address and call summary | `call_extensions` | No end date |
+| Wishlist signup: address, chosen feature, persona | `wishlist_signups` | No end date |
+| First name given on the intro | In the browser's tab | Until the tab is closed |
 | Tokens, seconds and cost, without the words | `usage_log` | No end date |
 
-So a character still knows a visitor's name in the next call or chat on the same page, and has forgotten it after a
-reload. Nothing recognises a returning visitor.
+So a character still knows a visitor's name in the next call or chat on the same page. It has
+forgotten it after a reload. The wishlist page greets the visitor by the first name from the intro. Nothing recognises a returning visitor.
 
 ## Flow 4: adding or changing a persona
 
@@ -379,6 +389,12 @@ erDiagram
     timestamptz sheet_synced_at "last copy to the Google Sheet"
     timestamptz created_at
   }
+  wishlist_signups {
+    text email PK "one per address"
+    text feature "what they would use first"
+    text source "persona that sent them"
+    timestamptz created_at
+  }
   conversation_summaries {
     text key PK "fingerprint of the turns"
     uuid persona_id FK "deleted with the persona"
@@ -397,7 +413,7 @@ per persona, which is what should let it grow to 1,000 or more. That scale has n
 | The whole site | Vercel team login. The voice agents pass it with a bypass token. |
 | The brain's API | A secret key, compared in constant time |
 | Calls | Private agents: each call needs a token made by the server. 2 minutes, plus 2 for an email address. |
-| Spending | Per visitor address and minute: chat stops after 20 requests, new calls after 10. Chat and calls share one counter. |
+| Spending | Per visitor address and minute, counted separately: chat, new calls and wishlist signups. |
 | Secrets | Local `.env` files that git ignores, Vercel settings and the ElevenLabs secret store |
 | Children | Fixed rules ahead of every persona: suitable content, no personal details, honest about being an AI, and pointing to a trusted adult when someone may be in danger |
 | Persona notes | Marked as background facts; the model is told to ignore instructions inside them |
@@ -420,12 +436,12 @@ The text figure was measured on 22 December 2026. The call figures are ElevenLab
   has no privacy policy yet. Children may use it, and many countries restrict collecting a child's data without
   a parent's consent. Get this checked before launch.
 - **Repeat calls.** The limit is per call. Hanging up and calling again starts a new 2 minutes.
-- **Artwork rights.** Santa's pictures, clips and page design come from a repository with no licence file.
-  Confirm who owns them.
+- **Artwork rights.** Santa's pictures, clips, the film and the page designs come from two repositories with no licence
+  file. Confirm who owns them, and that the plans used to generate the film allow commercial use.
 - **Stored summaries.** Summaries of long chats stay in the database with no expiry date. The model is told to
   leave out personal details, but nothing deletes old rows.
-- **Shared counter.** Because chat and calls count together, someone who sends more than 10 messages within a minute
-  can't start a call until the minute has passed.
+- **Wishlist claims.** The page says 45 luminaries, 7 languages, encrypted memorials and more. That text came with the
+  design and was not checked against the product. Signups are only in the database, not in the Google Sheet.
 - **Spending cap.** The voice agent has no daily limit of its own (ElevenLabs' default is 100,000 calls a day), and
   up to 18 calls at once are accepted at double price.
 - **Answer time.** Three answers in one test call began 2.9 to 3.6 seconds after the caller stopped. That is a small

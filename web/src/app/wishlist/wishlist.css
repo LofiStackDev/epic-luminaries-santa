@@ -1,0 +1,2274 @@
+/* The wishlist page. Its snowy frame is in themes/christmas/backdrop.css. */
+
+/* ---------- page ---------- */
+.xmas-wish {
+  --wrap: 1240px;
+  --gut: clamp(16px, 5vw, 64px);
+  background: var(--bg);
+}
+
+/* the soft glows sit on their own fixed layer, so scrolling never repaints them */
+.xmas-wish::before {
+  background:
+    radial-gradient(70% 50% at 85% 0%, color-mix(in srgb, var(--gold) 10%, transparent), transparent 70%),
+    radial-gradient(60% 40% at 0% 30%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%);
+}
+
+:where(.xmas-wish) main,
+:where(.xmas-wish) .foot {
+  position: relative;
+  z-index: 2;
+}
+
+:where(.xmas-wish) .ln {
+  padding-bottom: 0.06em;
+}
+
+:where(.xmas-wish) .mono {
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 1. hero ---------- */
+:where(.xmas-wish) .w-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: clamp(32px, 6vw, 96px);
+  max-width: var(--wrap);
+  min-height: min(100svh, 980px);
+  margin: 0 auto;
+  padding: 140px var(--gut) 72px;
+}
+
+:where(.xmas-wish) .w-hero-copy {
+  display: grid;
+  gap: 24px;
+  justify-items: start;
+}
+
+:where(.xmas-wish) .w-hero h1 {
+  font-size: clamp(3.2rem, 7vw, 6.6rem);
+  line-height: 0.95;
+}
+
+.xmas-wish .w-hero h1 em {
+  font-family: var(--f-hand);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 1.1em;
+  color: var(--gold-hi);
+  letter-spacing: 0;
+}
+
+:where(.xmas-wish) .w-hero .lede {
+  max-width: 46ch;
+  font-size: clamp(1rem, 1.25vw, 1.12rem);
+  color: var(--ink-2);
+}
+
+:where(.xmas-wish) .w-index {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  width: min(100%, 420px);
+  border-top: 1px solid var(--line);
+}
+
+:where(.xmas-wish) .w-index a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.25s, padding 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:where(.xmas-wish) .w-index a::after {
+  content: '↓';
+  margin-left: auto;
+  color: var(--gold);
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.25s, transform 0.25s;
+}
+
+:where(.xmas-wish) .w-index a:hover {
+  color: var(--gold-hi);
+  padding-left: 12px;
+}
+
+:where(.xmas-wish) .w-index a:hover::after {
+  opacity: 1;
+  transform: none;
+}
+
+:where(.xmas-wish) .w-index .k {
+  font: 500 12px/1 var(--f-mono);
+  color: var(--gold);
+}
+
+/* ---------- the letter (wishlist form) ---------- */
+:where(.xmas-wish) .letter {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  justify-self: end;
+  padding: clamp(26px, 3.4vw, 40px);
+  color: var(--paper-ink);
+  background: var(--paper);
+  scroll-margin-top: 100px;
+}
+
+.xmas-wish .letter {
+  border-radius: 6px;
+  transform: rotate(-0.8deg);
+  background-color: var(--paper);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 80% at 20% 0%, #fbf5e7, #efe4cb);
+  box-shadow: 0 2px 0 rgba(255, 255, 255, 0.5) inset, 0 40px 80px -34px rgba(0, 0, 0, 0.8), 0 8px 18px -8px rgba(0, 0, 0, 0.4);
+}
+
+/* a postage stamp in the corner */
+:where(.xmas-wish) .letter-edge {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 58px;
+  height: 68px;
+  padding: 5px;
+  transform: rotate(4deg);
+  background: radial-gradient(circle, transparent 2.2px, var(--stamp-paper, #fffaf0) 2.6px) -3px -3px / 8px 8px;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.2));
+}
+
+:where(.xmas-wish) .letter-edge::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23f6eedc' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M20 6v28M8 13l24 14M8 27l24-14M20 6l-3 3M20 6l3 3M20 34l-3-3M20 34l3-3'/%3E%3C/svg%3E") center / 62% no-repeat,
+    linear-gradient(160deg, var(--stamp-a, #2c5a45), var(--stamp-b, #173a2b));
+}
+
+:where(.xmas-wish) .letter-form {
+  display: grid;
+  gap: 18px;
+}
+
+:where(.xmas-wish) .letter-k {
+  font: 500 11px/1 var(--f-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+:where(.xmas-wish) .letter-title {
+  padding-right: 70px;
+}
+
+.xmas-wish .letter-title {
+  font-family: var(--f-hand);
+  font-weight: 600;
+  font-size: clamp(2.5rem, 4vw, 3.1rem);
+  letter-spacing: 0;
+  color: #2b1714;
+}
+
+:where(.xmas-wish) .letter-sub {
+  margin-top: -8px;
+  font-size: 14px;
+  color: var(--paper-muted);
+  max-width: 34ch;
+}
+
+:where(.xmas-wish) .pick {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+:where(.xmas-wish) .pick legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+:where(.xmas-wish) .pick-opt {
+  position: relative;
+  cursor: pointer;
+}
+
+:where(.xmas-wish) .pick-opt input {
+  position: absolute;
+  opacity: 0;
+}
+
+:where(.xmas-wish) .pick-opt span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--paper-line);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  transition: border-color 0.2s, background 0.2s, color 0.2s, transform 0.2s;
+}
+
+:where(.xmas-wish) .pick-opt svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  opacity: 0.75;
+}
+
+:where(.xmas-wish) .pick-opt:hover span {
+  border-color: var(--gold);
+}
+
+:where(.xmas-wish) .pick-opt input:checked + span {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+}
+
+:where(.xmas-wish) .pick-opt input:focus-visible + span {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+:where(.xmas-wish) .field {
+  display: grid;
+  gap: 6px;
+}
+
+:where(.xmas-wish) .field label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+:where(.xmas-wish) .field input {
+  height: 50px;
+  border: 1px solid var(--paper-line);
+  color: var(--paper-ink);
+}
+
+.xmas-wish .field input {
+  border-radius: 0;
+  border-width: 0 0 1.5px;
+  background: transparent;
+  padding: 0 2px;
+  font-family: var(--f-hand);
+  font-size: 24px;
+}
+
+:where(.xmas-wish) .field input::placeholder {
+  color: var(--paper-muted);
+  opacity: 0.8;
+}
+
+:where(.xmas-wish) .field input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+
+:where(.xmas-wish) .hp {
+  position: absolute;
+  left: -9999px;
+}
+
+:where(.xmas-wish) .check {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 12px;
+  align-items: start;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--paper-muted);
+  cursor: pointer;
+}
+
+:where(.xmas-wish) .check input {
+  position: absolute;
+  opacity: 0;
+}
+
+:where(.xmas-wish) .check .box {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 6px;
+  border: 1.5px solid var(--paper-line);
+  display: grid;
+  place-items: center;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+:where(.xmas-wish) .check .box::after {
+  content: '';
+  width: 10px;
+  height: 6px;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg) scale(0);
+  margin-top: -2px;
+  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+  color: #fff;
+}
+
+:where(.xmas-wish) .check input:checked + .box {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+:where(.xmas-wish) .check input:checked + .box::after {
+  transform: rotate(-45deg) scale(1);
+}
+
+:where(.xmas-wish) .check input:focus-visible + .box {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+:where(.xmas-wish) .btn-seal {
+  width: 100%;
+  --h: 56px;
+}
+
+:where(.xmas-wish) .seal-mini {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.5), transparent 45%), #7e1a14;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+
+:where(.xmas-wish) .form-msg {
+  min-height: 1.2em;
+  margin-top: -6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+:where(.xmas-wish) .form-msg:empty {
+  display: none;
+}
+
+:where(.xmas-wish) .letter-success {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 18px 0 6px;
+  text-align: center;
+}
+
+:where(.xmas-wish) .letter-success:focus {
+  outline: none;
+}
+
+:where(.xmas-wish) .letter-success h3 {
+  font-size: clamp(2rem, 3vw, 2.6rem);
+}
+
+.xmas-wish .letter-success h3 {
+  font-family: var(--f-hand);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+:where(.xmas-wish) .letter-success p {
+  color: var(--paper-muted);
+}
+
+:where(.xmas-wish) .letter-success .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.xmas-wish .letter-success .btn-quiet {
+  color: var(--paper-ink);
+  background: transparent;
+  border-color: var(--paper-line);
+}
+
+:where(.xmas-wish) .seal {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%;
+  background:
+    radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.35), transparent 40%),
+    radial-gradient(circle, #a8241c 55%, #7c140f 72%, #a8241c 74%);
+  box-shadow: 0 6px 14px -4px rgba(80, 10, 6, 0.7), inset 0 -4px 8px rgba(0, 0, 0, 0.3);
+  transform: rotate(-8deg);
+}
+
+:where(.xmas-wish) .seal span {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 220, 200, 0.45);
+  font: 600 22px/1 var(--f-name);
+  letter-spacing: 0.04em;
+  color: rgba(255, 228, 210, 0.85);
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- facts band ---------- */
+:where(.xmas-wish) .w-facts {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: 0 var(--gut);
+}
+
+:where(.xmas-wish) .w-facts li {
+  display: grid;
+  gap: 6px;
+  padding: 28px 24px 30px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+:where(.xmas-wish) .w-facts li + li {
+  border-left: 1px solid var(--line);
+}
+
+:where(.xmas-wish) .w-facts b {
+  font: var(--f-display-weight) clamp(3rem, 6vw, 5.2rem) / 0.9 var(--f-display);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.xmas-wish .w-facts b {
+  color: var(--gold);
+}
+
+:where(.xmas-wish) .w-facts span {
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+/* ---------- 3. features ---------- */
+:where(.xmas-wish) .feature {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: clamp(36px, 7vw, 110px);
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: clamp(80px, 12vw, 170px) var(--gut);
+  scroll-margin-top: 40px;
+}
+
+:where(.xmas-wish) .feature-flip .feature-copy {
+  order: 2;
+}
+
+:where(.xmas-wish) .feature-copy {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+}
+
+:where(.xmas-wish) .feature-copy h2 {
+  font-size: clamp(2.6rem, 5vw, 4.5rem);
+  line-height: 0.98;
+}
+
+:where(.xmas-wish) .feature-copy > p:not(.eyebrow) {
+  max-width: 46ch;
+  font-size: clamp(1rem, 1.2vw, 1.08rem);
+  color: var(--ink-2);
+}
+
+:where(.xmas-wish) .ticks {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  max-width: 48ch;
+}
+
+:where(.xmas-wish) .ticks li {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+:where(.xmas-wish) .ticks li::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  margin-top: 4px;
+  background: var(--gold);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* art panels share one frame */
+:where(.xmas-wish) .art {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  background: var(--art-bg);
+  color: var(--art-ink);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.xmas-wish .art::before {
+  /* paper grain + a hand-ruled inner border, like a sketchbook page */
+  content: '';
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgba(60, 26, 20, 0.2);
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* ---------- 4. FAQ ---------- */
+:where(.xmas-wish) .faq {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(32px, 6vw, 96px);
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: clamp(80px, 11vw, 150px) var(--gut);
+}
+
+:where(.xmas-wish) .faq-head {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+:where(.xmas-wish) .faq-head h2 {
+  font-size: clamp(2.4rem, 4.4vw, 3.8rem);
+}
+
+:where(.xmas-wish) .faq-list {
+  border-top: 1px solid var(--line);
+}
+
+:where(.xmas-wish) .faq details {
+  border-bottom: 1px solid var(--line);
+}
+
+:where(.xmas-wish) .faq summary {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 24px 2px;
+  list-style: none;
+  cursor: pointer;
+  font: var(--f-display-weight) clamp(1.25rem, 2vw, 1.6rem) / 1.25 var(--f-display);
+  transition: color 0.25s;
+}
+
+:where(.xmas-wish) .faq summary::-webkit-details-marker {
+  display: none;
+}
+
+:where(.xmas-wish) .faq summary:hover {
+  color: var(--gold-hi);
+}
+
+:where(.xmas-wish) .faq summary i {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+}
+
+:where(.xmas-wish) .faq summary i::before,
+:where(.xmas-wish) .faq summary i::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11px;
+  height: 1.5px;
+  margin: -0.75px 0 0 -5.5px;
+  background: var(--gold);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:where(.xmas-wish) .faq summary i::after {
+  transform: rotate(90deg);
+}
+
+:where(.xmas-wish) .faq details[open] summary i::after,
+:where(.xmas-wish) .faq details.is-open summary i::after {
+  transform: rotate(0deg);
+}
+
+:where(.xmas-wish) .faq-a {
+  overflow: hidden;
+}
+
+:where(.xmas-wish) .faq-a p {
+  max-width: 60ch;
+  padding: 0 2px 26px;
+  color: var(--ink-2);
+}
+
+/* ---------- 5. final ---------- */
+:where(.xmas-wish) .w-final {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 120px var(--gut);
+  overflow: hidden;
+  text-align: center;
+}
+
+:where(.xmas-wish) .final-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(92vw, 760px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+:where(.xmas-wish) .final-ring::before {
+  content: '';
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+  border: 1px dashed var(--line);
+}
+
+:where(.xmas-wish) .ring-spin {
+  position: absolute;
+  inset: 0;
+  animation: spin 90s linear infinite;
+}
+
+:where(.xmas-wish) .ring-spin span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(44px, 6vw, 64px);
+  aspect-ratio: 1;
+  margin: calc(clamp(44px, 6vw, 64px) / -2) 0 0 calc(clamp(44px, 6vw, 64px) / -2);
+  transform: rotate(var(--a)) translateY(calc(min(92vw, 760px) * -0.41)) rotate(calc(var(--a) * -1));
+}
+
+:where(.xmas-wish) .ring-spin img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid var(--gold);
+  box-shadow: 0 0 24px -6px color-mix(in srgb, var(--gold) 60%, transparent);
+  animation: spin 90s linear infinite reverse;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+:where(.xmas-wish) .final-copy {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+}
+
+:where(.xmas-wish) .final-copy h2 {
+  font-size: clamp(3rem, 8vw, 7rem);
+  line-height: 0.92;
+  max-width: 11ch;
+}
+
+.xmas-wish .final-copy h2 em {
+  font-family: var(--f-hand);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 1.08em;
+  letter-spacing: 0;
+}
+
+:where(.xmas-wish) .final-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* ---------- footer ---------- */
+:where(.xmas-wish) .foot {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 36px var(--gut) calc(env(safe-area-inset-bottom, 0px) + 40px);
+  border-top: 1px solid var(--line);
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+:where(.xmas-wish) .foot p {
+  max-width: 70ch;
+}
+
+:where(.xmas-wish) .foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 22px;
+}
+
+:where(.xmas-wish) .foot-links a {
+  color: var(--gold);
+  text-underline-offset: 3px;
+}
+
+/* ---------- tablet ---------- */
+@media (max-width: 1024px) {
+  :where(.xmas-wish) .w-hero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  :where(.xmas-wish) .letter {
+    justify-self: start;
+    max-width: 560px;
+  }
+  :where(.xmas-wish) .feature,
+:where(.xmas-wish) .faq {
+    grid-template-columns: 1fr;
+  }
+  :where(.xmas-wish) .feature-flip .feature-copy {
+    order: 0;
+  }
+  :where(.xmas-wish) .art {
+    max-width: 680px;
+  }
+}
+
+/* ---------- phone ---------- */
+@media (max-width: 640px) {
+  :where(.xmas-wish) .w-hero {
+    gap: 36px;
+  }
+  :where(.xmas-wish) .w-hero h1 {
+    font-size: clamp(2.8rem, 13vw, 3.8rem);
+  }
+  :where(.xmas-wish) .letter {
+    padding: 24px 20px;
+  }
+  :where(.xmas-wish) .letter-edge {
+    width: 46px;
+    height: 54px;
+    top: 14px;
+    right: 14px;
+  }
+  :where(.xmas-wish) .pick {
+    grid-template-columns: 1fr;
+  }
+  :where(.xmas-wish) .w-facts {
+    grid-template-columns: 1fr;
+  }
+  :where(.xmas-wish) .w-facts li {
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    gap: 16px;
+    padding: 18px 4px;
+    border-bottom: 0;
+  }
+  :where(.xmas-wish) .w-facts li:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  :where(.xmas-wish) .w-facts li + li {
+    border-left: 0;
+  }
+  :where(.xmas-wish) .w-facts b {
+    font-size: 2.8rem;
+    min-width: 2.2ch;
+  }
+  :where(.xmas-wish) .feature {
+    gap: 36px;
+  }
+  :where(.xmas-wish) .art {
+    aspect-ratio: 4 / 5;
+  }
+  :where(.xmas-wish) .faq summary {
+    padding: 20px 2px;
+  }
+}
+
+/* the top bar gets a soft night behind it once the page scrolls */
+.xmas-wish .topbar::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  background: linear-gradient(var(--bg) 35%, color-mix(in srgb, var(--bg) 70%, transparent) 70%, transparent);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+
+.xmas-wish.is-scrolled .topbar::before {
+  opacity: 1;
+}
+
+/* animations in sections that are off screen are paused (see wishlist.ts) */
+:where(.xmas-wish) .offscreen,
+:where(.xmas-wish) .offscreen * {
+  animation-play-state: paused !important;
+}
+
+/* The three gift visuals: a luminary hologram, four lanterns, a voice ring.
+   All three glow, so their panels are dark in both editions. */
+.xmas-wish {
+  --art-ink: #fff8ee;
+  --art-ink-2: #d8eadf;
+  --art-line: rgba(255, 241, 223, 0.45);
+  --card-bg: rgba(4, 30, 17, 0.72);
+  --card-ink: #fff8ee;
+}
+
+:where(.xmas-wish) .art {
+  aspect-ratio: 1 / 1;
+}
+
+/* ---------- 01 hologram ---------- */
+:where(.xmas-wish) .holo {
+  position: absolute;
+  inset: 0;
+}
+
+:where(.xmas-wish) .holo canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+:where(.xmas-wish) .holo-fallback {
+  background: radial-gradient(circle at 50% 45%, rgba(240, 212, 138, 0.25), transparent 55%);
+}
+
+:where(.xmas-wish) .art-holo::after {
+  /* faint orbit guides, like the EL demo stage */
+  content: '';
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  border: 1px solid rgba(240, 212, 138, 0.12);
+  box-shadow: 0 0 0 9vmin rgba(240, 212, 138, 0.0), inset 0 0 0 1px rgba(240, 212, 138, 0.04);
+  pointer-events: none;
+}
+
+:where(.xmas-wish) .hud-corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 0 solid var(--gold);
+  opacity: 0.8;
+  z-index: 4;
+}
+
+:where(.xmas-wish) .hud-corner.tl {
+  left: 16px;
+  top: 16px;
+  border-width: 1px 0 0 1px;
+}
+
+:where(.xmas-wish) .hud-corner.tr {
+  right: 16px;
+  top: 16px;
+  border-width: 1px 1px 0 0;
+}
+
+:where(.xmas-wish) .hud-corner.bl {
+  left: 16px;
+  bottom: 16px;
+  border-width: 0 0 1px 1px;
+}
+
+:where(.xmas-wish) .hud-corner.br {
+  right: 16px;
+  bottom: 16px;
+  border-width: 0 1px 1px 0;
+}
+
+:where(.xmas-wish) .holo-id {
+  position: absolute;
+  display: grid;
+}
+
+:where(.xmas-wish) .holo-status {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 212, 138, 0.25);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:where(.xmas-wish) .holo-status .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+:where(.xmas-wish) .holo-picker {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  list-style: none;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 212, 138, 0.22);
+}
+
+:where(.xmas-wish) .holo-picker button {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.25s, border-color 0.25s, color 0.25s;
+}
+
+:where(.xmas-wish) .holo-picker img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* ---------- 03 voice ring ---------- */
+:where(.xmas-wish) .voice-meta {
+  position: absolute;
+  left: 32px;
+  top: 30px;
+  display: grid;
+  gap: 6px;
+}
+
+:where(.xmas-wish) .mem-k {
+  font: 500 10px/1 var(--f-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--art-ink-2);
+  opacity: 0.75;
+}
+
+:where(.xmas-wish) .mem-name {
+  color: var(--gold-hi);
+}
+
+.xmas-wish .mem-name {
+  font: 600 clamp(26px, 2.8vw, 32px) / 1 var(--f-hand);
+}
+
+:where(.xmas-wish) .mem-stats {
+  display: flex;
+  gap: 16px;
+  margin: 4px 0 0;
+}
+
+:where(.xmas-wish) .mem-stats div {
+  display: grid;
+  gap: 2px;
+}
+
+:where(.xmas-wish) .mem-stats dt {
+  font-size: 10.5px;
+  color: var(--art-ink-2);
+  opacity: 0.75;
+}
+
+:where(.xmas-wish) .mem-stats dd {
+  margin: 0;
+  font: 500 16px/1 var(--f-mono);
+}
+
+:where(.xmas-wish) .voice-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 26px;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 0 24px;
+}
+
+:where(.xmas-wish) .mem-quote {
+  margin: 0;
+  max-width: 28ch;
+  text-align: center;
+  font: italic 400 clamp(1.05rem, 1.6vw, 1.35rem) / 1.3 var(--f-emph);
+  color: var(--art-ink);
+}
+
+:where(.xmas-wish) .voice-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 16px 6px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 212, 138, 0.25);
+  background: rgba(0, 0, 0, 0.28);
+  font-size: 13px;
+}
+
+:where(.xmas-wish) .vn-time {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+:where(.xmas-wish) .play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+:where(.xmas-wish) .play:hover {
+  transform: scale(1.06);
+}
+
+:where(.xmas-wish) .play svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+:where(.xmas-wish) .play .i-pause,
+:where(.xmas-wish) .play[aria-pressed='true'] .i-play {
+  display: none;
+}
+
+:where(.xmas-wish) .play[aria-pressed='true'] .i-pause {
+  display: block;
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 640px) {
+  :where(.xmas-wish) .art {
+    aspect-ratio: 4 / 5;
+  }
+  :where(.xmas-wish) .holo-picker button.is-on span {
+    display: inline;
+    padding-right: 8px;
+  }
+  :where(.xmas-wish) .voice-meta {
+    left: 24px;
+    top: 24px;
+  }
+  :where(.xmas-wish) .voice-foot {
+    bottom: 20px;
+  }
+}
+
+.xmas-wish {
+  --edge: 12px;
+  --scene-h: clamp(190px, 28vh, 300px);
+  --xm-gold: #ffd76a;
+  --xm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* the sky, shared by the page layer and the top bar's backdrop so they match exactly */
+  --xm-flakes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg stroke='%23fff' stroke-opacity='.09' stroke-width='1.6' stroke-linecap='round' fill='none'%3E%3Cg transform='translate(30 34)'%3E%3Cpath d='M0-10V10M-8.7-5L8.7 5M-8.7 5L8.7-5M0-6l-3-3M0-6l3-3M0 6l-3 3M0 6l3 3'/%3E%3C/g%3E%3Cg transform='translate(112 110) scale(.7)'%3E%3Cpath d='M0-10V10M-8.7-5L8.7 5M-8.7 5L8.7-5M0-6l-3-3M0-6l3-3M0 6l-3 3M0 6l3 3'/%3E%3C/g%3E%3C/g%3E%3Cg fill='%23fff' fill-opacity='.08'%3E%3Ccircle cx='120' cy='30' r='2.5'/%3E%3Ccircle cx='60' cy='120' r='2'/%3E%3Ccircle cx='150' cy='70' r='1.5'/%3E%3C/g%3E%3C/svg%3E");
+  --xm-red: radial-gradient(120% 80% at 50% 0%, #d4202f 0%, #a3111f 50%, #6e0914 100%);
+  --art-bg: radial-gradient(120% 90% at 30% 20%, #1c8a57 0%, #0b4d2d 75%);
+  --art-border: rgba(255, 215, 106, 0.55);
+}
+
+@media (min-width: 961px) {
+  .xmas-wish {
+    --scene-h: clamp(170px, 24vh, 300px);
+  }
+}
+
+@media (max-width: 560px) {
+  .xmas-wish {
+    --scene-h: clamp(150px, 24vh, 210px);
+  }
+}
+
+/* ---------- page ---------- */
+.xmas-wish {
+  position: relative;
+  background: #a3111f;
+  padding-bottom: var(--scene-h);
+}
+
+/* the red sky sits on its own fixed layer, so scrolling never repaints it */
+.xmas-wish::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: #a3111f;
+  background-image: var(--xm-flakes), var(--xm-red);
+}
+
+/* candy-cane edges on both sides */
+.xmas-wish::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(60, 26, 20, 0.12), rgba(60, 26, 20, 0.12)) calc(var(--edge) - 1px) 0 / 1px 100% no-repeat,
+    linear-gradient(rgba(60, 26, 20, 0.12), rgba(60, 26, 20, 0.12)) calc(100% - var(--edge) + 1px) 0 / 1px 100% no-repeat,
+    repeating-linear-gradient(-45deg, #c8102e 0 10px, #fff 10px 20px) left top / var(--edge) 100% no-repeat,
+    repeating-linear-gradient(-45deg, #c8102e 0 10px, #fff 10px 20px) right top / var(--edge) 100% no-repeat;
+}
+
+/* ---------- top bar: below the garland at the top, then tucked up with a red sky behind it ---------- */
+.xmas-wish .topbar {
+  top: 70px;
+  padding-inline: max(clamp(16px, 4vw, 44px), calc((100% - var(--wrap)) / 2 + var(--gut)));
+  transition: top 0.45s var(--xm-ease);
+}
+
+.xmas-wish.is-scrolled .topbar {
+  top: 0;
+}
+
+.xmas-wish .topbar::before {
+  inset: 0 var(--edge) -26px;
+  /* the same sky as the page layer, sized to the viewport and lined up with it, so the backdrop is seamless */
+  background-color: #a3111f;
+  background-image: var(--xm-flakes), var(--xm-red);
+  background-size: 160px 160px, 100vw 100vh;
+  background-position: calc(var(--edge) * -1) 0;
+  background-repeat: repeat, no-repeat;
+  -webkit-mask: linear-gradient(#000 76%, transparent);
+  mask: linear-gradient(#000 76%, transparent);
+}
+
+@media (max-width: 560px) {
+  .xmas-wish .topbar {
+    top: 48px;
+  }
+}
+
+.xmas-wish .w-hero {
+  padding-top: 184px;
+}
+
+.xmas-wish .w-hero h1 {
+  text-shadow: 0 3px 0 rgba(90, 0, 10, 0.25);
+}
+
+.xmas-wish .letter::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  top: -16px;
+  height: 32px;
+  z-index: 2;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 32' preserveAspectRatio='none'%3E%3Cpath d='M0 16C8 4 26 2 38 9C50 0 70 0 82 9C94 1 112 2 122 9C134 0 152 0 164 9C176 3 194 4 200 14L200 20C192 24 188 31 181 24C170 20 152 27 141 22C133 29 126 31 121 23C109 20 95 25 84 22C76 29 69 29 64 22C50 20 36 25 25 22C17 29 9 27 0 22Z' fill='%23fff'/%3E%3Cpath d='M6 12C16 6 28 6 36 10' stroke='%23e6eefc' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
+  filter: drop-shadow(0 3px 2px rgba(80, 0, 10, 0.25));
+}
+
+.xmas-wish .letter::after {
+  content: '';
+  position: absolute;
+  top: -26px;
+  left: -22px;
+  width: 86px;
+  height: 64px;
+  z-index: 3;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 86 64'%3E%3Cpath d='M40 34C30 20 14 18 4 24c6 2 8 6 6 10 6-2 10 2 10 6 4-4 10-4 12 0 2-4 6-6 8-6z' fill='%23137a47'/%3E%3Cpath d='M6 25C18 24 30 28 40 34' stroke='%230b4d2d' stroke-width='1.5' fill='none'/%3E%3Cpath d='M44 34C52 18 68 12 80 16c-6 3-7 7-4 11-6-1-9 3-9 7-5-3-10-2-12 2-2-4-7-5-11-2z' fill='%231a9157'/%3E%3Cpath d='M79 17C66 20 54 26 44 34' stroke='%230b4d2d' stroke-width='1.5' fill='none'/%3E%3Ccircle cx='38' cy='40' r='6.5' fill='%23e0182d'/%3E%3Ccircle cx='48' cy='42' r='6' fill='%23c8102e'/%3E%3Ccircle cx='42' cy='31' r='5.5' fill='%23ff2f45'/%3E%3Ccircle cx='36' cy='38' r='2' fill='%23fff' opacity='.6'/%3E%3Ccircle cx='40' cy='29' r='1.6' fill='%23fff' opacity='.6'/%3E%3C/svg%3E") no-repeat center / contain;
+  filter: drop-shadow(0 3px 3px rgba(60, 0, 10, 0.3));
+}
+
+@media (max-width: 1024px) {
+  .xmas-wish .w-hero {
+    padding-top: 170px;
+  }
+}
+
+@media (max-width: 640px) {
+  .xmas-wish .w-hero {
+    padding-top: 136px;
+  }
+  .xmas-wish .letter::after {
+    width: 64px;
+    height: 48px;
+    top: -20px;
+    left: -12px;
+  }
+  .xmas-wish .letter::before {
+    left: -5px;
+    right: -5px;
+  }
+}
+
+/* ---------- panels: pine green with a gold rim ---------- */
+.xmas-wish .art {
+  border: 2px solid var(--art-border);
+  border-radius: 20px;
+  box-shadow: 0 30px 60px -28px rgba(50, 0, 8, 0.7);
+}
+
+.xmas-wish .art::before {
+  border-color: rgba(255, 215, 106, 0.2);
+  border-radius: 12px;
+}
+
+@media (min-width: 1025px) {
+  .xmas-wish #talk.feature {
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  }
+}
+
+.xmas-wish .art-holo {
+  container-type: inline-size;
+  aspect-ratio: auto;
+  min-height: 600px;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(214, 255, 232, 0.13), transparent 60%),
+    linear-gradient(180deg, #0f5a37, #073822);
+}
+
+/* fine scanlines over the face */
+.xmas-wish .art-holo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(230, 255, 240, 0.045) 3px 4px);
+}
+
+/* the 3D rings already draw the orbit guides */
+.xmas-wish .art-holo::after {
+  display: none;
+}
+
+.xmas-wish .art-holo .hud-corner {
+  width: 18px;
+  height: 18px;
+  z-index: 3;
+  opacity: 1;
+  border-color: rgba(244, 239, 230, 0.6);
+  pointer-events: none;
+}
+
+.xmas-wish .art-holo .hud-corner.tl {
+  top: 12px;
+  left: 12px;
+  border-width: 1.5px 0 0 1.5px;
+}
+
+.xmas-wish .art-holo .hud-corner.tr {
+  top: 12px;
+  right: 12px;
+  border-width: 1.5px 1.5px 0 0;
+}
+
+.xmas-wish .art-holo .hud-corner.bl {
+  bottom: 12px;
+  left: 12px;
+  border-width: 0 0 1.5px 1.5px;
+}
+
+.xmas-wish .art-holo .hud-corner.br {
+  bottom: 12px;
+  right: 12px;
+  border-width: 0 1.5px 1.5px 0;
+}
+
+.xmas-wish .holo-id {
+  top: 28px;
+  left: 32px;
+  z-index: 3;
+  gap: 4px;
+  max-width: calc(100% - 170px);
+}
+
+.xmas-wish .holo-name {
+  font: 600 1.05rem / 1.2 var(--font-engrave), var(--f-name);
+  letter-spacing: 0.05em;
+  color: #fffdf8;
+  text-shadow: 0 1px 12px rgba(0, 30, 15, 0.6);
+}
+
+.xmas-wish .holo-era {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(226, 240, 232, 0.72);
+  opacity: 1;
+}
+
+.xmas-wish .holo-status {
+  top: 28px;
+  right: 32px;
+  z-index: 3;
+  gap: 8px;
+  padding: 6px 12px;
+  border-color: rgba(244, 239, 230, 0.2);
+  background: rgba(3, 26, 15, 0.55);
+  color: rgba(226, 240, 232, 0.8);
+}
+
+.xmas-wish .holo-status .dot {
+  background: #f4efe6;
+  animation: v3-beacon 2.4s ease-out infinite;
+}
+
+@keyframes v3-beacon {
+  0% {
+    box-shadow: 0 0 0 0 rgba(244, 239, 230, 0.55);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px rgba(244, 239, 230, 0);
+  }
+}
+
+/* the picker: the pill hugs its four chips exactly (EL's sizing), and each chip hugs its avatar and name */
+.xmas-wish .holo-picker {
+  bottom: 24px;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px;
+  border-color: rgba(244, 239, 230, 0.18);
+  background: rgba(3, 24, 14, 0.62);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.xmas-wish .holo-picker li {
+  flex: none;
+  display: flex;
+}
+
+.xmas-wish .holo-picker button {
+  flex: none;
+  gap: 8px;
+  padding: 4px 14px 4px 4px;
+  white-space: nowrap;
+  font-size: 0.86rem;
+  line-height: 1.2;
+  color: rgba(244, 239, 230, 0.82);
+}
+
+.xmas-wish .holo-picker button span {
+  display: inline;
+  padding: 0;
+}
+
+.xmas-wish .holo-picker img {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.xmas-wish .holo-picker button:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.xmas-wish .holo-picker button.is-on {
+  border-color: rgba(255, 253, 248, 0.6);
+  background: rgba(255, 253, 248, 0.14);
+  color: #fff;
+}
+
+.xmas-wish .holo-picker button:focus-visible {
+  outline: 2px solid #fffdf8;
+  outline-offset: 2px;
+}
+
+/* when the stage is too narrow for one row: EL's 2 × 2 grid */
+@container (max-width: 540px) {
+  .xmas-wish .holo-picker {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    translate: none;
+    width: auto;
+    max-width: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    border-radius: 18px;
+  }
+  .xmas-wish .holo-picker li {
+    min-width: 0;
+  }
+  /* each chip fills its half, so the space is the same on the left and right */
+  .xmas-wish .holo-picker button {
+    width: 100%;
+    min-width: 0;
+    padding: 4px 10px 4px 4px;
+    font-size: 0.8rem;
+  }
+  .xmas-wish .holo-picker img {
+    width: 28px;
+    height: 28px;
+  }
+  .xmas-wish .holo-id {
+    top: 22px;
+    left: 22px;
+    max-width: calc(100% - 140px);
+  }
+  .xmas-wish .holo-name {
+    font-size: 0.92rem;
+  }
+  .xmas-wish .holo-status {
+    top: 20px;
+    right: 18px;
+  }
+}
+
+@media (max-width: 640px) {
+  .xmas-wish .art-holo {
+    min-height: 540px;
+  }
+}
+
+.xmas-wish #books.feature {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+}
+
+.xmas-wish .art-books3 {
+  container-type: inline-size;
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  /* book size follows the panel: four books and three gaps fill ~88% of it */
+  --bw: min(17.4cqw, 124px);
+  --bh: calc(var(--bw) * 1.38);
+  --bd: calc(var(--bw) * 0.22);
+}
+
+.xmas-wish .b3-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 40% at 50% 42%, rgba(255, 214, 140, 0.2), transparent 70%),
+    radial-gradient(80% 50% at 50% 100%, rgba(0, 0, 0, 0.28), transparent 70%);
+}
+
+.xmas-wish .b3-row {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: calc(var(--bw) * 0.36);
+}
+
+.xmas-wish .b3 {
+  position: relative;
+  width: var(--bw);
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--bw) * 0.2);
+}
+
+.xmas-wish .b3.is-open {
+  z-index: 2;
+}
+
+.xmas-wish .b3-hit {
+  position: relative;
+  display: block;
+  width: var(--bw);
+  height: calc(var(--bh) + var(--bw) * 0.3);
+  padding: calc(var(--bw) * 0.14) 0 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  perspective: 760px;
+  perspective-origin: 50% 20%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.xmas-wish .b3-hit:focus-visible {
+  outline: 2px solid var(--xm-gold);
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+
+.xmas-wish .b3-hit span,
+.xmas-wish .b3-hit i,
+.xmas-wish .b3-hit b,
+.xmas-wish .b3-hit small {
+  display: block;
+}
+
+/* gentle bob, staggered so no two move together */
+.xmas-wish .b3-float {
+  position: relative;
+  width: var(--bw);
+  height: var(--bh);
+  transform-style: preserve-3d;
+  animation: b3-bob 5.2s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -1.3s);
+}
+
+@keyframes b3-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(var(--bw) * -0.1));
+  }
+}
+
+.xmas-wish .b3-book {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(-12deg) rotateY(26deg);
+  transition: transform 1.3s var(--xm-ease);
+}
+
+/* opening, it turns to face you and slides a little right so the open cover stays inside its own place */
+.xmas-wish .b3.is-open .b3-book {
+  transform: translateX(calc(var(--bw) * 0.2)) translateZ(calc(var(--bw) * 0.26)) rotateX(-8deg) rotateY(12deg);
+}
+
+.xmas-wish .b3-book > span {
+  position: absolute;
+}
+
+/* leather, the same for all four */
+.xmas-wish .b3-back,
+.xmas-wish .b3-front,
+.xmas-wish .b3-spine {
+  background:
+    radial-gradient(120% 80% at 30% 20%, rgba(255, 255, 255, 0.1), transparent 60%),
+    linear-gradient(160deg, #7c1626, #4b0a15 70%, #3a0710);
+}
+
+.xmas-wish .b3-back {
+  inset: 0;
+  border-radius: 2px 5px 5px 2px;
+  transform: translateZ(calc(var(--bd) / -2));
+}
+
+.xmas-wish .b3-spine {
+  top: 0;
+  left: calc(var(--bd) / -2);
+  width: var(--bd);
+  height: 100%;
+  border-radius: 3px;
+  transform: rotateY(-90deg);
+  background:
+    linear-gradient(transparent 12%, rgba(255, 215, 106, 0.85) 12% 14%, transparent 14% 18%, rgba(255, 215, 106, 0.85) 18% 19.5%, transparent 19.5% 80.5%, rgba(255, 215, 106, 0.85) 80.5% 82%, transparent 82% 86%, rgba(255, 215, 106, 0.85) 86% 88%, transparent 88%),
+    linear-gradient(90deg, #3a0710, #6d1322 50%, #3a0710);
+}
+
+/* the page block: fore-edge, top edge and the title page in front */
+.xmas-wish .b3-edge {
+  top: 3px;
+  height: calc(100% - 6px);
+  width: calc(var(--bd) - 4px);
+  left: calc(var(--bw) - 4px - (var(--bd) - 4px) / 2);
+  transform: rotateY(90deg);
+  background: repeating-linear-gradient(90deg, #f3e6c9 0 1.5px, #d9c7a2 1.5px 2.5px);
+}
+
+.xmas-wish .b3-top {
+  left: 0;
+  width: calc(100% - 4px);
+  height: calc(var(--bd) - 4px);
+  top: calc(3px - (var(--bd) - 4px) / 2);
+  transform: rotateX(90deg);
+  background: repeating-linear-gradient(0deg, #f6ead0 0 1.5px, #dccaa6 1.5px 2.5px);
+}
+
+.xmas-wish .b3-page {
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  right: 4px;
+  transform: translateZ(calc(var(--bd) / 2 - 2px));
+  display: grid !important;
+  align-content: center;
+  justify-items: center;
+  gap: calc(var(--bw) * 0.05);
+  padding: 10% 9%;
+  text-align: center;
+  color: #4a2a18;
+  border-radius: 1px 3px 3px 1px;
+  background:
+    linear-gradient(90deg, rgba(120, 80, 30, 0.22), transparent 14%),
+    radial-gradient(120% 90% at 50% 30%, #fffaf0, #f1e4c6);
+  box-shadow: inset 0 0 0 calc(var(--bw) * 0.045) #fbf3e1, inset 0 0 0 calc(var(--bw) * 0.055) rgba(168, 122, 38, 0.65);
+}
+
+.xmas-wish .b3-page small {
+  font: 600 calc(var(--bw) * 0.075) / 1.2 var(--f-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9a6b1f;
+}
+
+.xmas-wish .b3-page b {
+  font: 600 calc(var(--bw) * 0.13) / 1.05 var(--f-display);
+  color: #3d1f12;
+}
+
+.xmas-wish .b3-orn {
+  width: calc(var(--bw) * 0.12);
+  height: calc(var(--bw) * 0.12);
+  background: #b8862c;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.xmas-wish .b3-rule {
+  width: 46%;
+  height: 1px;
+  margin-top: calc(var(--bw) * 0.03);
+  background: linear-gradient(90deg, transparent, #b8862c, transparent);
+}
+
+/* the front cover swings open on its spine */
+.xmas-wish .b3-cover {
+  inset: 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--bd) / 2));
+  transition: transform 1.4s var(--xm-ease);
+}
+
+.xmas-wish .b3.is-open .b3-cover {
+  transform: translateZ(calc(var(--bd) / 2)) rotateY(-120deg);
+}
+
+.xmas-wish .b3-front,
+.xmas-wish .b3-inside {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 2px 5px 5px 2px;
+}
+
+.xmas-wish .b3-front {
+  display: grid !important;
+  place-items: center;
+  box-shadow: inset 3px 0 0 rgba(0, 0, 0, 0.25), inset 0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+
+/* a gold-tooled frame with a small star above and below the title */
+.xmas-wish .b3-frame {
+  position: absolute;
+  inset: 9% 11% 9% 14%;
+  border: 1px solid rgba(255, 215, 106, 0.75);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0), inset 0 0 0 4px rgba(255, 215, 106, 0.35);
+}
+
+.xmas-wish .b3-frame::before,
+.xmas-wish .b3-frame::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: calc(var(--bw) * 0.11);
+  height: calc(var(--bw) * 0.11);
+  margin-left: calc(var(--bw) * -0.055);
+  background: linear-gradient(135deg, #fff1b8, #e2b04a 55%, #b07f25);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.xmas-wish .b3-frame::before {
+  top: 12%;
+}
+
+.xmas-wish .b3-frame::after {
+  bottom: 12%;
+}
+
+/* gold-foil title */
+.xmas-wish .b3-front b {
+  position: relative;
+  max-width: 74%;
+  margin-left: 6%;
+  font: 600 calc(var(--bw) * 0.118) / 1.05 var(--f-display);
+  letter-spacing: 0.01em;
+  text-align: center;
+  color: transparent;
+  background: linear-gradient(170deg, #fff4c2 0%, #f2c14e 38%, #b98626 62%, #ffe9a0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.xmas-wish .b3-inside {
+  transform: rotateY(180deg);
+  /* the endpaper inside the cover, with the leather turned in at its edges */
+  background:
+    linear-gradient(270deg, rgba(60, 30, 10, 0.3), transparent 18%),
+    radial-gradient(120% 90% at 50% 30%, #f4e7c8, #d9c08c);
+  box-shadow: inset 0 0 0 calc(var(--bw) * 0.045) #5a0d1a, inset 0 0 0 calc(var(--bw) * 0.055) rgba(255, 215, 106, 0.5);
+}
+
+/* a little snow on top of each book */
+.xmas-wish .b3-snow {
+  top: calc(var(--bw) * -0.09);
+  left: -2px;
+  width: calc(100% - 2px);
+  height: calc(var(--bw) * 0.14);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 16' preserveAspectRatio='none'%3E%3Cpath d='M0 16C2 9 8 6 15 8C20 2 31 1 37 6C43 1 55 0 62 5C69 1 80 2 86 7C92 5 99 9 100 16Z' fill='%23fff'/%3E%3Cpath d='M8 9C14 6 20 6 25 7' stroke='%23e6eefc' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") no-repeat center bottom / 100% 100%;
+  filter: drop-shadow(0 1px 1px rgba(0, 30, 15, 0.3));
+}
+
+/* each book's soft shadow breathes with its bob */
+.xmas-wish .b3-shadow {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 0;
+  height: calc(var(--bw) * 0.16);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 20, 10, 0.55), transparent);
+  animation: b3-shadow 5.2s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -1.3s);
+}
+
+@keyframes b3-shadow {
+  from {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  to {
+    transform: scaleX(0.84);
+    opacity: 0.7;
+  }
+}
+
+/* warm light under the open book */
+.xmas-wish .b3-hit::after {
+  content: '';
+  position: absolute;
+  left: -30%;
+  right: -30%;
+  top: 0;
+  bottom: -10%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 214, 140, 0.32), transparent);
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+
+.xmas-wish .b3.is-open .b3-hit::after {
+  opacity: 1;
+}
+
+.xmas-wish .b3-label {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.xmas-wish .b3-label span {
+  font: 500 10px/1 var(--f-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #cfe9da;
+}
+
+.xmas-wish .b3-label b {
+  font: 600 clamp(13px, 3.4cqw, 18px) / 1.1 var(--f-display);
+  color: var(--xm-gold);
+  white-space: nowrap;
+}
+
+.xmas-wish .art-voice {
+  aspect-ratio: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'photo photo'
+    'meta controls'
+    'quote quote';
+  align-items: center;
+  gap: 20px 16px;
+  padding: clamp(16px, 2.4vw, 26px);
+}
+
+.xmas-wish .art-voice::before {
+  display: none;
+}
+
+.xmas-wish .art-voice .voice-meta,
+.xmas-wish .art-voice .voice-foot,
+.xmas-wish .art-voice .mem-quote,
+.xmas-wish .art-voice .voice-controls {
+  position: static;
+}
+
+.xmas-wish .art-voice .voice-meta {
+  grid-area: meta;
+  padding-left: 4px;
+}
+
+.xmas-wish .art-voice .voice-foot {
+  display: contents;
+}
+
+.xmas-wish .art-voice .voice-controls {
+  grid-area: controls;
+  justify-self: end;
+}
+
+.xmas-wish .art-voice .mem-quote {
+  grid-area: quote;
+  justify-self: center;
+  max-width: 34ch;
+  min-height: calc(2.6em + 4px);
+  padding-bottom: 4px;
+}
+
+/* the changing words fade out, change, and fade back in */
+.xmas-wish .art-mem3 .mem-name,
+.xmas-wish .art-mem3 .mem-stats dd,
+.xmas-wish .art-mem3 .mem-quote {
+  transition: opacity 0.45s ease, translate 0.45s var(--xm-ease);
+}
+
+.xmas-wish .art-mem3.mem-swapping .mem-name,
+.xmas-wish .art-mem3.mem-swapping .mem-stats dd,
+.xmas-wish .art-mem3.mem-swapping .mem-quote {
+  opacity: 0;
+  translate: 0 4px;
+}
+
+.xmas-wish .mem-frame {
+  grid-area: photo;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  padding: 8px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #8a6420 0%, #f7d98a 20%, #b8892f 42%, #ffe7a6 60%, #a87a26 82%, #f2cf7a 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 244, 210, 0.7),
+    0 0 0 1px rgba(60, 30, 0, 0.4),
+    0 22px 44px -20px rgba(0, 0, 0, 0.75);
+}
+
+/* the inner bevel of the frame */
+.xmas-wish .mem-frame::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  z-index: 3;
+  border-radius: 2px;
+  pointer-events: none;
+  border: 1px solid rgba(70, 40, 5, 0.6);
+  box-shadow: inset 0 0 0 2px rgba(255, 236, 180, 0.35), inset 0 0 28px rgba(0, 0, 0, 0.35);
+}
+
+/* small gold rosettes on the corners */
+.xmas-wish .mem-frame::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  z-index: 4;
+  pointer-events: none;
+  --r: radial-gradient(circle, #fff1b8 0 2px, #d9a640 2.5px 4.5px, #8a6420 5px 5.5px, transparent 6px);
+  background: var(--r) 0 0 / 14px 14px no-repeat, var(--r) 100% 0 / 14px 14px no-repeat, var(--r) 0 100% / 14px 14px no-repeat, var(--r) 100% 100% / 14px 14px no-repeat;
+}
+
+.xmas-wish .mem-media {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #0b3a26;
+}
+
+/* .mem-move carries the scroll parallax; the pictures inside breathe and cross-fade */
+.xmas-wish .mem-move {
+  position: absolute;
+  inset: -4% 0;
+}
+
+.xmas-wish .mem-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: var(--mem-pos, 50% 50%);
+  opacity: 0;
+  transform-origin: 62% 45%;
+  transition: opacity 1.2s ease-in-out;
+  animation: mem-breathe 7s ease-in-out infinite alternate;
+}
+
+.xmas-wish .mem-slide.is-on {
+  opacity: 1;
+}
+
+@keyframes mem-breathe {
+  from {
+    transform: scale(1.015);
+  }
+  to {
+    transform: scale(1.05) translateY(-0.5%);
+  }
+}
+
+/* a soft warm light that flickers like a lamp in the room */
+.xmas-wish .mem-glow {
+  position: absolute;
+  inset: 8px;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 2px;
+  background:
+    radial-gradient(50% 60% at 60% 32%, rgba(255, 196, 110, 0.18), transparent 70%),
+    linear-gradient(180deg, transparent 60%, rgba(4, 22, 13, 0.42));
+  animation: mem-flicker 5.3s linear infinite;
+}
+
+@keyframes mem-flicker {
+  0% { opacity: 0.82; }
+  9% { opacity: 0.96; }
+  17% { opacity: 0.78; }
+  29% { opacity: 1; }
+  41% { opacity: 0.86; }
+  52% { opacity: 0.95; }
+  63% { opacity: 0.76; }
+  77% { opacity: 0.98; }
+  88% { opacity: 0.84; }
+  100% { opacity: 0.82; }
+}
+
+/* which example: small dots on the frame's foot (the current one is a longer gold pill) */
+.xmas-wish .mem-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  translate: -50% 0;
+  z-index: 5;
+  display: flex;
+  gap: 2px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(4, 24, 14, 0.55);
+  border: 1px solid rgba(255, 215, 106, 0.25);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.xmas-wish .mem-dots button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.xmas-wish .mem-dots i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 241, 223, 0.5);
+  transition: width 0.4s var(--xm-ease), background-color 0.3s;
+}
+
+.xmas-wish .mem-dots button:hover i {
+  background: rgba(255, 241, 223, 0.85);
+}
+
+.xmas-wish .mem-dots button[aria-pressed='true'] i {
+  width: 18px;
+  background: var(--xm-gold);
+}
+
+.xmas-wish .mem-dots button[aria-pressed='true'] {
+  width: 32px;
+}
+
+.xmas-wish .mem-dots button:focus-visible {
+  outline: 2px solid var(--xm-gold);
+  outline-offset: -2px;
+  border-radius: 999px;
+}
+
+/* a sound wave in the voice note pill, moving only while it plays */
+.xmas-wish .vn-wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+}
+
+.xmas-wish .vn-wave i {
+  width: 2px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--xm-gold);
+  opacity: 0.85;
+  transform: scaleY(var(--h, 0.4));
+  transform-origin: center;
+  animation: vn-eq 0.9s ease-in-out infinite alternate paused;
+  animation-delay: calc(var(--k) * -0.13s);
+}
+
+.xmas-wish .voice-controls:has(.play[aria-pressed='true']) .vn-wave i {
+  animation-play-state: running;
+}
+
+@keyframes vn-eq {
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.xmas-wish .feature {
+  padding-block: clamp(44px, 4.8vw, 70px);
+}
+
+.xmas-wish .faq {
+  padding-block: clamp(56px, 6vw, 90px);
+}
+
+.xmas-wish .w-final {
+  --ring-r: 380px;
+  --ring-av: 64px;
+  min-height: calc(2 * var(--ring-r) + var(--ring-av) + 80px);
+  padding-block: 40px;
+}
+
+.xmas-wish .w-final .final-ring {
+  width: calc(2 * var(--ring-r) + var(--ring-av));
+  z-index: 0;
+}
+
+.xmas-wish .w-final .final-ring::before {
+  inset: calc(var(--ring-av) / 2);
+}
+
+.xmas-wish .w-final .ring-spin span {
+  width: var(--ring-av);
+  margin: calc(var(--ring-av) / -2) 0 0 calc(var(--ring-av) / -2);
+  transform: rotate(var(--a)) translateY(calc(var(--ring-r) * -1)) rotate(calc(var(--a) * -1));
+}
+
+.xmas-wish .w-final .final-copy {
+  z-index: 2;
+}
+
+.xmas-wish .final-row {
+  display: none;
+}
+
+.xmas-wish .w-final.ring-row {
+  min-height: 0;
+  padding-block: 96px 110px;
+}
+
+.xmas-wish .w-final.ring-row .final-ring {
+  display: none;
+}
+
+.xmas-wish .w-final.ring-row .final-row {
+  display: block;
+  width: min(100%, 420px);
+  margin-bottom: 6px;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+
+.xmas-wish .final-row-track {
+  display: flex;
+  gap: 12px;
+  width: max-content;
+  padding: 6px 0;
+  animation: final-drift 48s linear infinite;
+}
+
+.xmas-wish .final-row img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid var(--gold);
+  box-shadow: 0 0 18px -6px color-mix(in srgb, var(--gold) 60%, transparent);
+}
+
+@keyframes final-drift {
+  to {
+    /* half the track (one full set of faces plus its share of the gaps) */
+    transform: translateX(calc(-50% - 6px));
+  }
+}
+
+/* ---------- tablet and phone ---------- */
+@media (max-width: 1024px) {
+  .xmas-wish #books.feature {
+    grid-template-columns: 1fr;
+  }
+  .xmas-wish .art {
+    justify-self: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .xmas-wish .art-books3 {
+    aspect-ratio: auto;
+    padding: 30px 0 26px;
+    --bw: min(17.6cqw, 116px);
+  }
+  .xmas-wish .b3-row {
+    gap: calc(var(--bw) * 0.3);
+  }
+  .xmas-wish .b3-label span {
+    font-size: 8.5px;
+    letter-spacing: 0.1em;
+  }
+  .xmas-wish .b3-label b {
+    font-size: 12.5px;
+    white-space: normal;
+  }
+  .xmas-wish .art-voice {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'photo'
+      'meta'
+      'quote'
+      'controls';
+    gap: 16px;
+    padding: 14px;
+  }
+  .xmas-wish .art-voice .voice-meta {
+    padding-left: 8px;
+  }
+  .xmas-wish .art-voice .voice-controls {
+    justify-self: center;
+  }
+  /* a taller crop on phones that keeps the figure (who stands at ~60–65% across) in view */
+  .xmas-wish .mem-frame {
+    aspect-ratio: 4 / 3.4;
+    --mem-pos: 64% 50%;
+  }
+  .xmas-wish .mem-dots {
+    bottom: 12px;
+  }
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .xmas-wish .b3-float,
+.xmas-wish .b3-shadow,
+.xmas-wish .mem-slide,
+.xmas-wish .mem-glow,
+.xmas-wish .vn-wave i {
+    animation: none;
+  }
+  .xmas-wish .b3-book,
+.xmas-wish .b3-cover {
+    transition-duration: 0.01s;
+  }
+  .xmas-wish .mem-slide,
+.xmas-wish .art-mem3 .mem-name,
+.xmas-wish .art-mem3 .mem-stats dd,
+.xmas-wish .art-mem3 .mem-quote,
+.xmas-wish .mem-dots i {
+    transition: none;
+  }
+  .xmas-wish .final-row-track {
+    animation: none;
+  }
+  .xmas-wish .topbar {
+    transition: none;
+  }
+}
+
+/* generic example names ("A corner for someone kind") are longer: two steady lines, no layout jump */
+.xmas-wish .art-mem3 .mem-name {
+  line-height: 1.08;
+  display: flex;
+  align-items: flex-end;
+  text-wrap: balance;
+}
+
+.xmas-wish .art-mem3 .mem-name {
+  font-size: clamp(20px, 1.85vw, 26px);
+  max-width: 17ch;
+  min-height: 3.24em; /* room for the longest example, so nothing moves when it changes */
+}
+
+/* Headings rise from behind a mask (motion.ts). The handwriting leans past its
+   box and its tails hang low, so each mask gets some room. */
+.xmas-wish .ln-mask {
+  padding: 0.12em 0.24em 0.16em 0.06em;
+  margin: -0.12em -0.24em -0.16em -0.06em;
+}
