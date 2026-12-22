@@ -19,6 +19,10 @@ A free two-minute call with an AI Santa, then a wishlist signup for Epic Luminar
 
 ## 2. Moving it to your account
 
+**Status (23 Dec 2026):** done. The repo is at https://github.com/LofiStackDev/epic-luminaries-santa and deployed on Lofistack's Vercel as `epic-luminaries-santa`: **https://epic-luminaries-santa.vercel.app**. Every push to `main` redeploys it. What's left: environment variables (section 4) and the custom domain (step 4 below).
+
+For reference, the steps were:
+
 The repo is currently `github.com/EsamAhmed1/epic-luminaries-santa`, and it's public. It contains no secrets: the full git history was scanned for API keys and tokens, and `.env*` files are git-ignored.
 
 1. **Transfer the repo.** GitHub: Settings → General → Danger Zone → Transfer, to the new account. Issues and history move with it, and GitHub redirects the old URL.

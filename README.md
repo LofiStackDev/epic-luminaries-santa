@@ -2,6 +2,8 @@
 
 A free two-minute call with an AI Santa (voice or text) that ends on the Epic Luminaries wishlist.
 
+**Live:** https://epic-luminaries-santa.vercel.app (Vercel project `epic-luminaries-santa` on Lofistack's account; a custom domain comes later).
+
 **Taking this over? Read [HANDOFF.md](HANDOFF.md)** for moving it to your account, domains, the backend, the open privacy decisions and how the film works.
 
 ## Run it
