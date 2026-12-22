@@ -39,6 +39,10 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 - **Site:** https://epic-luminaries-santa.vercel.app, Vercel project `lofistacks-projects/epic-luminaries-santa`, behind
   Vercel login.
 - **Still on the first Vercel project** (`epic-luminaries`, team Breach): the Neon database. Don't delete that project.
+- **Checked on the new site (signed in):** film, wishlist page, Santa's text chat, a refused bad address, a full signup.
+  Without a login every page and API answers with Vercel's sign-in.
+- **Next:** point the ElevenLabs agents at the new site (README, "Moving to another Vercel project"), then make a test
+  call. Until then they use the first site, which has the same database.
 
 ## New UI: forest film and wishlist page (2026-12-23, at the user's request)
 
@@ -143,7 +147,8 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
   "Wishlist", one row per address. The script in the sheet has to be replaced with the new `Code.gs` and deployed as a
   new version. Until then it refuses the signups, so they wait in the database and go with the next one.
   - Tested locally with the real script on a stand-in sheet: old script, older signup caught up, repeat, changed choice,
-    a formula as the address, a renamed column (call emails still arrive), sheet down. Not yet sent to the real sheet.
+    a formula as the address, a renamed column (call emails still arrive), sheet down. A test signup through
+    the live page reached the real sheet's new "Wishlist" tab.
 
 ## Open questions / risks
 
