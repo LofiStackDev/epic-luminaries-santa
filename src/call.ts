@@ -507,6 +507,13 @@ async function endCall() {
   const leaving = stage?.leave() ?? Promise.resolve()
   farewell.hidden = false
   if (!still) gsap.from(farewell.children, { y: 18, autoAlpha: 0, stagger: 0.1, duration: 0.8, ease: 'power3.out', delay: 0.4 })
+  if (V3) {
+    // version 3: the visitor moves on when they're ready, with the Continue button
+    const go = $<HTMLAnchorElement>('go-now')
+    await leaving
+    go.focus({ preventScroll: true })
+    return
+  }
   const bar = $('farewell-bar')
   const ms = 3000
   bar.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: ms, fill: 'forwards', easing: 'linear' })

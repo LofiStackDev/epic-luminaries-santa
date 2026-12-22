@@ -347,3 +347,20 @@
     padding-bottom: 60px;
   }
 }
+
+/* farewell: no countdown bar, a clear Continue button instead */
+[data-v='3'] .farewell-bar {
+  display: none;
+}
+[data-v='3'] #go-now {
+  --h: 56px;
+  padding: 0 34px;
+  font-size: 16px;
+  color: #fff;
+  background: linear-gradient(180deg, #23874f, #1d6b45 55%, #0b4d2d);
+  border: 0;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 14px 34px -14px rgba(8, 50, 28, 0.9);
+}
+[data-v='3'] #go-now:hover {
+  transform: translateY(-2px);
+}
