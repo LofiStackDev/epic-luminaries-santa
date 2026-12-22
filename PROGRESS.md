@@ -42,7 +42,8 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 - **Checked on the new site (signed in):** film, wishlist page, Santa's text chat, a refused bad address, a full signup.
   Without a login every page and API answers with Vercel's sign-in.
 - **Calls:** Santa's ElevenLabs agent now uses the new site. A test call from a page on this PC, through the live agent
-  and the new site, passed, and the new site hands out calls. Not tested: a call made on the new site's own page.
+  and the new site, passed, and the new site hands out calls. The user then made a
+  call on the new site's own page, and it worked.
 
 ## New UI: forest film and wishlist page (2026-12-23, at the user's request)
 
