@@ -127,3 +127,6 @@ export function renderScale(tier: 'low' | 'mid' | 'high', cap: number, area = wi
 /** Versions 3 and 4 open with the forest-to-cabin film; set by the inline script in index.html. */
 export const INTRO: 'film' | 'cottage' =
   typeof document !== 'undefined' && document.documentElement.dataset.intro === 'film' ? 'film' : 'cottage'
+
+/** Version 3 only (set by the inline script in each page): the teammate's Santa, film polish, teammate background. */
+export const V3: boolean = typeof document !== 'undefined' && document.documentElement.dataset.v === '3'

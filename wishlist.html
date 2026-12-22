@@ -12,6 +12,8 @@
       var q = new URLSearchParams(location.search).get('theme')
       var t = q === 'storybook' || q === 'gilded' ? q : location.hostname.indexOf('storybook') > -1 ? 'storybook' : 'gilded'
       document.documentElement.setAttribute('data-theme', t)
+      // version 3 only: teammate's Santa, film polish, teammate's Christmas background on page two
+      if (/-v3-/.test(location.hostname) || new URLSearchParams(location.search).get('v') === '3') document.documentElement.setAttribute('data-v', '3')
       var m = document.querySelector('meta[name=theme-color]')
       if (m) m.setAttribute('content', t === 'storybook' ? '#8a0d1b' : '#05050a')
     })()
@@ -278,6 +280,21 @@
     <p>Santa and every luminary are AI characters built by Epic Luminaries, a way to explore ideas, never the real person speaking. Your email is used only for this wishlist.</p>
     <p class="foot-links"><a href="https://epic-luminaries.vercel.app/">epic-luminaries.vercel.app</a><a id="call-again-foot" href="./">Call Santa again</a></p>
   </footer>
+
+  <!-- Version 3 only: Nani's portrait for the Memorial Corner (cloned in by src/v3-wish.ts; inert in versions 1, 2 and 4).
+       .nani-move carries the scroll parallax. A looping clip at /media/nani-idle.mp4 (same framing) is added by
+       v3-wish.ts as <video class="nani-video" muted playsinline loop poster="/media/nani.webp"> inside .nani-move
+       and fades in over the picture once it plays; if the file is missing the picture stays. -->
+  <template id="v3-nani">
+    <div class="nani-frame">
+      <div class="nani-media">
+        <div class="nani-move">
+          <img class="nani-img" src="/media/nani.webp" srcset="/media/nani-960.webp 960w, /media/nani.webp 1344w" sizes="(max-width: 640px) 92vw, (max-width: 1024px) 680px, 600px" width="1344" height="756" alt="Nani, smiling and waving" loading="lazy" decoding="async" />
+        </div>
+      </div>
+      <span class="nani-glow" aria-hidden="true"></span>
+    </div>
+  </template>
 
   <script src="/config.js"></script>
   <script type="module" src="/src/wishlist.ts"></script>

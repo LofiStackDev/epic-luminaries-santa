@@ -1,13 +1,15 @@
 import './styles/base.css'
 import './styles/wish.css'
 import './styles/features.css'
+import './styles/v3-xmas.css'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { SplitText } from 'gsap/SplitText'
 import Lenis from 'lenis'
-import { GL, deviceTier, prefersReducedMotion } from './theme'
+import { GL, V3, deviceTier, prefersReducedMotion } from './theme'
 import { startSnow } from './lib/snow'
 import { initFeatures } from './features'
+import { mountBooks, mountNani, mountXmasBackground } from './v3-wish'
 import type { CrystalRing } from './scenes/crystal'
 
 gsap.registerPlugin(ScrollTrigger, SplitText)
@@ -55,8 +57,10 @@ window.addEventListener('scroll', onScroll, { passive: true })
 onScroll()
 
 /* ---------- atmosphere: snow and a string of lights ---------- */
-startSnow($<HTMLCanvasElement>('snow'), { color: GL.snow, reducedMotion: still })
-{
+// version 3 swaps both for the teammate's Christmas night (snowfall, garland, lights, sleigh, North Pole)
+const xmasLayers = V3 ? mountXmasBackground() : []
+if (!V3) startSnow($<HTMLCanvasElement>('snow'), { color: GL.snow, reducedMotion: still })
+if (!V3) {
   const lights = $('lights')
   const n = Math.max(10, Math.round(window.innerWidth / 70))
   const hues = ['var(--gold-hi)', 'var(--accent-hi)', 'var(--glow)', '#7fd1a8']
@@ -71,12 +75,18 @@ startSnow($<HTMLCanvasElement>('snow'), { color: GL.snow, reducedMotion: still }
 }
 
 
+// version 3: the holy books become four floating books, and the memorial shows Nani
+if (V3) {
+  mountBooks({ still })
+  mountNani({ still })
+}
 initFeatures({ tier, still })
 
 // pause looping CSS animations (lights, lanterns, flames, the luminary ring) while they're off screen
 {
   const io = new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle('offscreen', !e.isIntersecting)), { rootMargin: '100px 0px' })
   document.querySelectorAll('.lights, .art, .final-ring, .w-hero').forEach((el) => io.observe(el))
+  xmasLayers.forEach((el) => io.observe(el))
 }
 
 /* ---------- final ring of luminaries ---------- */
@@ -90,8 +100,8 @@ initFeatures({ tier, still })
   ring.innerHTML = `<div class="ring-spin">${FACES.map((f, i) => `<span style="--a:${(i / FACES.length) * 360}deg"><img src="${portrait(f, 120)}" alt="" width="60" height="60" loading="lazy" decoding="async" /></span>`).join('')}</div>`
 }
 
-/* ---------- the crystal ---------- */
-{
+/* ---------- the crystal (not in version 3) ---------- */
+if (!V3) {
   const canvas = $<HTMLCanvasElement>('crystal-canvas')
   let ring: CrystalRing | null = null
   let progress = 0
@@ -168,7 +178,7 @@ document.fonts.ready.then(() => {
   })
 
   // crystal copy drifts up as the ring turns
-  gsap.fromTo('.crystal-copy', { y: 60, autoAlpha: 0 }, { y: -40, autoAlpha: 1, ease: 'none', scrollTrigger: { trigger: '#crystal', start: 'top 70%', end: 'center center', scrub: true } })
+  if (!V3) gsap.fromTo('.crystal-copy', { y: 60, autoAlpha: 0 }, { y: -40, autoAlpha: 1, ease: 'none', scrollTrigger: { trigger: '#crystal', start: 'top 70%', end: 'center center', scrub: true } })
 
   document.querySelectorAll<HTMLElement>('.feature').forEach((f) => {
     const copy = f.querySelectorAll('.feature-copy > p:not(.eyebrow), .ticks li')
@@ -180,9 +190,15 @@ document.fonts.ready.then(() => {
   })
 
   gsap.from('.holo-picker li', { y: 14, autoAlpha: 0, stagger: 0.08, duration: 0.7, ease: 'power3.out', scrollTrigger: { trigger: '#talk', start: 'top 70%' } })
-  // the four lanterns light together: none leads
-  gsap.from('.lantern', { y: -50, autoAlpha: 0, duration: 1.4, ease: 'elastic.out(1, 0.6)', scrollTrigger: { trigger: '#books', start: 'top 70%' } })
-  gsap.from('.voice-photo', { scale: 0.7, autoAlpha: 0, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: '#memorial', start: 'top 72%' } })
+  if (V3) {
+    // the four books arrive together: none leads
+    gsap.from('.b3', { y: -36, autoAlpha: 0, duration: 1.3, ease: 'power3.out', scrollTrigger: { trigger: '#books', start: 'top 70%' } })
+    gsap.from('.nani-frame', { scale: 0.94, autoAlpha: 0, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: '#memorial', start: 'top 72%' } })
+  } else {
+    // the four lanterns light together: none leads
+    gsap.from('.lantern', { y: -50, autoAlpha: 0, duration: 1.4, ease: 'elastic.out(1, 0.6)', scrollTrigger: { trigger: '#books', start: 'top 70%' } })
+    gsap.from('.voice-photo', { scale: 0.7, autoAlpha: 0, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: '#memorial', start: 'top 72%' } })
+  }
   gsap.from('.voice-meta, .voice-foot', { y: 20, autoAlpha: 0, stagger: 0.12, duration: 0.9, ease: 'power3.out', delay: 0.3, scrollTrigger: { trigger: '#memorial', start: 'top 72%' } })
 
   gsap.from('.faq details', { y: 20, autoAlpha: 0, stagger: 0.08, duration: 0.8, ease: 'power3.out', scrollTrigger: { trigger: '.faq-list', start: 'top 82%' } })

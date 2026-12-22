@@ -14,6 +14,8 @@
       var q = new URLSearchParams(location.search).get('theme')
       var t = q === 'storybook' || q === 'gilded' ? q : location.hostname.indexOf('storybook') > -1 ? 'storybook' : 'gilded'
       document.documentElement.setAttribute('data-theme', t)
+      // version 3 only: teammate's Santa, film polish, teammate's Christmas background on page two
+      if (/-v3-/.test(location.hostname) || new URLSearchParams(location.search).get('v') === '3') document.documentElement.setAttribute('data-v', '3')
       // versions 3 and 4 open with the forest-to-cabin film instead of the ink cottage
       var i = new URLSearchParams(location.search).get('intro')
       var film = i === 'film' || (i !== 'cottage' && /-v[34]-|film/.test(location.hostname))

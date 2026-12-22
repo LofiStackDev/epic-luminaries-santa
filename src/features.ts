@@ -1,6 +1,6 @@
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { GL } from './theme'
+import { GL, V3 } from './theme'
 import type { Holo } from './scenes/holo'
 
 /* The visuals beside the three gifts: a luminary hologram, four lanterns, a voice ring. */
@@ -90,8 +90,8 @@ export function initFeatures(opts: { tier: 'low' | 'mid' | 'high'; still: boolea
     }, 7000)
   }
 
-  /* ---------- 02: four lanterns, sparks rising into one shared light ---------- */
-  {
+  /* ---------- 02: four lanterns, sparks rising into one shared light (version 3 has floating books instead, see v3-wish.ts) ---------- */
+  if (!V3) {
     const canvas = $<HTMLCanvasElement>('sparks')
     const ctx = canvas.getContext('2d')
     const view = watch('#books')
@@ -157,7 +157,6 @@ export function initFeatures(opts: { tier: 'low' | 'mid' | 'high'; still: boolea
     const ctx = canvas.getContext('2d')
     const btn = $<HTMLButtonElement>('vn-play')
     const time = $('vn-time')
-    const photo = canvas.parentElement!.querySelector<HTMLElement>('.voice-photo')!
     const view = watch('#memorial')
     const LEN = 42
     const BARS = 120
@@ -170,7 +169,27 @@ export function initFeatures(opts: { tier: 'low' | 'mid' | 'high'; still: boolea
       if (playing && played >= LEN) played = 0
       btn.setAttribute('aria-pressed', String(playing))
     })
-    if (ctx) {
+    if (V3) {
+      // version 3 shows Nani's portrait instead of the ring: only the example's countdown runs, and only while it plays
+      let last = 0
+      const tick = (now: number) => {
+        if (!playing) return
+        played = Math.min(LEN, played + Math.min((now - (last || now)) / 1000, 0.05))
+        last = now
+        time.textContent = `0:${String(Math.max(0, Math.ceil(LEN - played))).padStart(2, '0')}`
+        if (played >= LEN) {
+          playing = false
+          btn.setAttribute('aria-pressed', 'false')
+          return
+        }
+        requestAnimationFrame(tick)
+      }
+      btn.addEventListener('click', () => {
+        last = 0
+        if (playing) requestAnimationFrame(tick)
+      })
+    } else if (ctx) {
+      const photo = canvas.parentElement!.querySelector<HTMLElement>('.voice-photo')!
       const size = fitCanvas(canvas, ctx, 1.75)
       type Mote = { a: number; r: number; v: number; life: number }
       let motes: Mote[] = []

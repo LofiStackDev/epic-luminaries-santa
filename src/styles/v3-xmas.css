@@ -1,0 +1,884 @@
+/* ==========================================================================
+   Version 3 only (html[data-v='3']), page two.
+   The teammate's Christmas-red page, ported from their styles.css: a red radial
+   sky with faint snowflakes, candy-cane edges, a pine garland with string lights,
+   snowfall (public/v3/sky.js), Santa's sleigh, hanging ornaments on wide screens
+   and the snowy North Pole along the bottom (public/v3/scene.js).
+   Plus the v3 visuals: four floating holy books, and Nani's portrait.
+   Every rule is scoped under [data-v='3'], so versions 1, 2 and 4 are untouched.
+   ========================================================================== */
+
+:root[data-v='3'] {
+  --edge: 12px;
+  --scene-h: clamp(190px, 28vh, 300px);
+  --xm-gold: #ffd76a;
+  --xm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* the sky, shared by the page layer and the top bar's backdrop so they match exactly */
+  --xm-flakes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg stroke='%23fff' stroke-opacity='.09' stroke-width='1.6' stroke-linecap='round' fill='none'%3E%3Cg transform='translate(30 34)'%3E%3Cpath d='M0-10V10M-8.7-5L8.7 5M-8.7 5L8.7-5M0-6l-3-3M0-6l3-3M0 6l-3 3M0 6l3 3'/%3E%3C/g%3E%3Cg transform='translate(112 110) scale(.7)'%3E%3Cpath d='M0-10V10M-8.7-5L8.7 5M-8.7 5L8.7-5M0-6l-3-3M0-6l3-3M0 6l-3 3M0 6l3 3'/%3E%3C/g%3E%3C/g%3E%3Cg fill='%23fff' fill-opacity='.08'%3E%3Ccircle cx='120' cy='30' r='2.5'/%3E%3Ccircle cx='60' cy='120' r='2'/%3E%3Ccircle cx='150' cy='70' r='1.5'/%3E%3C/g%3E%3C/svg%3E");
+  --xm-red: radial-gradient(120% 80% at 50% 0%, #d4202f 0%, #a3111f 50%, #6e0914 100%);
+  /* the panels: pine green with a gold rim, like the teammate's cards */
+  --art-bg: radial-gradient(120% 90% at 30% 20%, #1c8a57 0%, #0b4d2d 75%);
+  --art-border: rgba(255, 215, 106, 0.55);
+}
+@media (min-width: 961px) {
+  :root[data-v='3'] {
+    --scene-h: clamp(170px, 24vh, 300px);
+  }
+}
+@media (max-width: 560px) {
+  :root[data-v='3'] {
+    --scene-h: clamp(150px, 24vh, 210px);
+  }
+}
+
+/* ---------- page ---------- */
+[data-v='3'] body.page-wish {
+  position: relative;
+  background: #a3111f;
+  padding-bottom: var(--scene-h);
+}
+/* the red sky sits on its own fixed layer, so scrolling never repaints it */
+[data-v='3'] .page-wish::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: #a3111f;
+  background-image: var(--xm-flakes), var(--xm-red);
+}
+/* candy-cane edges on both sides */
+[data-v='3'] .page-wish::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(60, 26, 20, 0.12), rgba(60, 26, 20, 0.12)) calc(var(--edge) - 1px) 0 / 1px 100% no-repeat,
+    linear-gradient(rgba(60, 26, 20, 0.12), rgba(60, 26, 20, 0.12)) calc(100% - var(--edge) + 1px) 0 / 1px 100% no-repeat,
+    repeating-linear-gradient(-45deg, #c8102e 0 10px, #fff 10px 20px) left top / var(--edge) 100% no-repeat,
+    repeating-linear-gradient(-45deg, #c8102e 0 10px, #fff 10px 20px) right top / var(--edge) 100% no-repeat;
+}
+
+/* our own snow, string of lights and the crystal section are replaced in v3 */
+[data-v='3'] #snow,
+[data-v='3'] #lights,
+[data-v='3'] #crystal {
+  display: none;
+}
+
+[data-v='3'] #sky {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+/* pine garland across the top */
+[data-v='3'] .garland {
+  position: absolute;
+  top: 0;
+  left: var(--edge);
+  right: var(--edge);
+  height: 36px;
+  z-index: 3;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='36'%3E%3Cg fill='%231d6b45'%3E%3Ccircle cx='0' cy='6' r='13'/%3E%3Ccircle cx='20' cy='9' r='13'/%3E%3Ccircle cx='40' cy='6' r='13'/%3E%3Ccircle cx='60' cy='9' r='13'/%3E%3Ccircle cx='80' cy='6' r='13'/%3E%3Ccircle cx='100' cy='9' r='13'/%3E%3Ccircle cx='120' cy='6' r='13'/%3E%3C/g%3E%3Cg fill='%23175536'%3E%3Ccircle cx='10' cy='4' r='8'/%3E%3Ccircle cx='50' cy='5' r='8'/%3E%3Ccircle cx='90' cy='4' r='8'/%3E%3C/g%3E%3Ccircle cx='30' cy='25' r='6.5' fill='%23c8102e'/%3E%3Ccircle cx='28' cy='23' r='1.8' fill='%23fff' opacity='.6'/%3E%3Ccircle cx='90' cy='26' r='5.5' fill='%23c9a24a'/%3E%3Ccircle cx='88.5' cy='24.5' r='1.5' fill='%23fff' opacity='.6'/%3E%3Ccircle cx='62' cy='24' r='3.5' fill='%23fff'/%3E%3C/svg%3E") repeat-x top left;
+}
+
+/* string lights hanging from the garland (drawn by scene.js into [data-lights]) */
+[data-v='3'] .xm-lights {
+  position: absolute;
+  top: 22px;
+  left: var(--edge);
+  right: var(--edge);
+  height: 90px;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+[data-v='3'] .xm-lights svg {
+  display: block;
+  max-width: none;
+}
+[data-v='3'] .xm-lights .bulb,
+[data-v='3'] .xm-scene .tl {
+  filter: drop-shadow(0 0 6px currentColor);
+  animation: xm-twinkle 3s ease-in-out infinite;
+}
+[data-v='3'] .xm-scene .star {
+  filter: drop-shadow(0 0 10px #ffd34d);
+}
+@keyframes xm-twinkle {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* the snowy North Pole along the bottom of the page (drawn by scene.js into [data-scene]) */
+[data-v='3'] .xm-scene {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--scene-h);
+  z-index: 0;
+  pointer-events: none;
+}
+[data-v='3'] .xm-scene svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+[data-v='3'] .xm-scene.still .tl {
+  animation: none;
+}
+
+/* hanging ornaments (wide screens) and the flying sleigh, both added by scene.js */
+[data-v='3'] .baubles {
+  position: absolute;
+  top: 18px;
+  z-index: 2;
+  display: flex;
+  gap: 14px;
+  pointer-events: none;
+}
+[data-v='3'] .baubles.left {
+  left: calc(var(--edge) + 8px);
+}
+[data-v='3'] .baubles.right {
+  right: calc(var(--edge) + 8px);
+}
+[data-v='3'] .orn {
+  position: relative;
+  width: 44px;
+  padding-top: var(--len);
+  transform-origin: top center;
+  animation: xm-sway 4s ease-in-out infinite alternate;
+}
+[data-v='3'] .orn-string {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1.5px;
+  height: calc(var(--len) + 2px);
+  background: #f1d58a;
+}
+[data-v='3'] .orn svg {
+  display: block;
+  width: 44px;
+  height: auto;
+  filter: drop-shadow(0 6px 6px rgba(60, 0, 10, 0.35));
+}
+@keyframes xm-sway {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+[data-v='3'] .sleigh-fly {
+  position: absolute;
+  top: 150px;
+  left: 0;
+  width: 220px;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.95;
+  filter: drop-shadow(0 0 8px rgba(255, 215, 106, 0.6));
+  animation: xm-fly 26s linear infinite;
+  animation-delay: 2s;
+  will-change: transform;
+}
+[data-v='3'] .sleigh-fly svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@keyframes xm-fly {
+  0% {
+    transform: translate(-260px, 40px) rotate(-6deg);
+  }
+  45% {
+    transform: translate(110vw, -30px) rotate(-6deg);
+  }
+  100% {
+    transform: translate(110vw, -30px) rotate(-6deg);
+  }
+}
+@media (max-width: 1540px) {
+  [data-v='3'] .baubles {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  [data-v='3'] .xm-lights {
+    top: 18px;
+    height: 70px;
+  }
+  [data-v='3'] .sleigh-fly {
+    top: 110px;
+    width: 150px;
+  }
+}
+
+/* ---------- top bar: below the garland at the top, then tucked up with a red sky behind it ---------- */
+[data-v='3'] .page-wish .topbar {
+  top: 70px;
+  padding-inline: max(clamp(16px, 4vw, 44px), calc((100% - var(--wrap)) / 2 + var(--gut)));
+  transition: top 0.45s var(--xm-ease);
+}
+[data-v='3'] .page-wish.is-scrolled .topbar {
+  top: 0;
+}
+[data-v='3'] .page-wish .topbar::before {
+  inset: 0 var(--edge) -26px;
+  /* the same sky as the page layer, sized to the viewport and lined up with it, so the backdrop is seamless */
+  background-color: #a3111f;
+  background-image: var(--xm-flakes), var(--xm-red);
+  background-size: 160px 160px, 100vw 100vh;
+  background-position: calc(var(--edge) * -1) 0;
+  background-repeat: repeat, no-repeat;
+  -webkit-mask: linear-gradient(#000 76%, transparent);
+  mask: linear-gradient(#000 76%, transparent);
+}
+@media (max-width: 560px) {
+  [data-v='3'] .page-wish .topbar {
+    top: 48px;
+  }
+}
+
+/* ---------- hero: room for the garland, and snow + holly on the letter like the teammate's card ---------- */
+[data-v='3'] .w-hero {
+  padding-top: 184px;
+}
+[data-v='3'] .w-hero h1 {
+  text-shadow: 0 3px 0 rgba(90, 0, 10, 0.25);
+}
+[data-v='3'] .letter::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  top: -16px;
+  height: 32px;
+  z-index: 2;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 32' preserveAspectRatio='none'%3E%3Cpath d='M0 16C8 4 26 2 38 9C50 0 70 0 82 9C94 1 112 2 122 9C134 0 152 0 164 9C176 3 194 4 200 14L200 20C192 24 188 31 181 24C170 20 152 27 141 22C133 29 126 31 121 23C109 20 95 25 84 22C76 29 69 29 64 22C50 20 36 25 25 22C17 29 9 27 0 22Z' fill='%23fff'/%3E%3Cpath d='M6 12C16 6 28 6 36 10' stroke='%23e6eefc' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
+  filter: drop-shadow(0 3px 2px rgba(80, 0, 10, 0.25));
+}
+[data-v='3'] .letter::after {
+  content: '';
+  position: absolute;
+  top: -26px;
+  left: -22px;
+  width: 86px;
+  height: 64px;
+  z-index: 3;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 86 64'%3E%3Cpath d='M40 34C30 20 14 18 4 24c6 2 8 6 6 10 6-2 10 2 10 6 4-4 10-4 12 0 2-4 6-6 8-6z' fill='%23137a47'/%3E%3Cpath d='M6 25C18 24 30 28 40 34' stroke='%230b4d2d' stroke-width='1.5' fill='none'/%3E%3Cpath d='M44 34C52 18 68 12 80 16c-6 3-7 7-4 11-6-1-9 3-9 7-5-3-10-2-12 2-2-4-7-5-11-2z' fill='%231a9157'/%3E%3Cpath d='M79 17C66 20 54 26 44 34' stroke='%230b4d2d' stroke-width='1.5' fill='none'/%3E%3Ccircle cx='38' cy='40' r='6.5' fill='%23e0182d'/%3E%3Ccircle cx='48' cy='42' r='6' fill='%23c8102e'/%3E%3Ccircle cx='42' cy='31' r='5.5' fill='%23ff2f45'/%3E%3Ccircle cx='36' cy='38' r='2' fill='%23fff' opacity='.6'/%3E%3Ccircle cx='40' cy='29' r='1.6' fill='%23fff' opacity='.6'/%3E%3C/svg%3E") no-repeat center / contain;
+  filter: drop-shadow(0 3px 3px rgba(60, 0, 10, 0.3));
+}
+@media (max-width: 1024px) {
+  [data-v='3'] .w-hero {
+    padding-top: 170px;
+  }
+}
+@media (max-width: 640px) {
+  [data-v='3'] .w-hero {
+    padding-top: 136px;
+  }
+  [data-v='3'] .letter::after {
+    width: 64px;
+    height: 48px;
+    top: -20px;
+    left: -12px;
+  }
+  [data-v='3'] .letter::before {
+    left: -5px;
+    right: -5px;
+  }
+}
+
+/* ---------- panels: pine green with a gold rim ---------- */
+[data-v='3'] .art {
+  border: 2px solid var(--art-border);
+  border-radius: 20px;
+  box-shadow: 0 30px 60px -28px rgba(50, 0, 8, 0.7);
+}
+[data-v='3'] .art::before {
+  border-color: rgba(255, 215, 106, 0.2);
+  border-radius: 12px;
+}
+
+/* ==========================================================================
+   02 · four holy books, floating side by side in one panel
+   Four identical closed books at the same height. They take turns, in a fixed
+   order and for the same time, gently turning open to a title page.
+   ========================================================================== */
+[data-v='3'] #books.feature {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+}
+[data-v='3'] .art-books3 {
+  container-type: inline-size;
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  /* book size follows the panel: four books and three gaps fill ~88% of it */
+  --bw: min(17.4cqw, 124px);
+  --bh: calc(var(--bw) * 1.38);
+  --bd: calc(var(--bw) * 0.22);
+}
+[data-v='3'] .b3-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 40% at 50% 42%, rgba(255, 214, 140, 0.2), transparent 70%),
+    radial-gradient(80% 50% at 50% 100%, rgba(0, 0, 0, 0.28), transparent 70%);
+}
+[data-v='3'] .b3-row {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: calc(var(--bw) * 0.36);
+}
+[data-v='3'] .b3 {
+  position: relative;
+  width: var(--bw);
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--bw) * 0.2);
+}
+[data-v='3'] .b3.is-open {
+  z-index: 2;
+}
+[data-v='3'] .b3-hit {
+  position: relative;
+  display: block;
+  width: var(--bw);
+  height: calc(var(--bh) + var(--bw) * 0.3);
+  padding: calc(var(--bw) * 0.14) 0 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  perspective: 760px;
+  perspective-origin: 50% 20%;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-v='3'] .b3-hit:focus-visible {
+  outline: 2px solid var(--xm-gold);
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+[data-v='3'] .b3-hit span,
+[data-v='3'] .b3-hit i,
+[data-v='3'] .b3-hit b,
+[data-v='3'] .b3-hit small {
+  display: block;
+}
+/* gentle bob, staggered so no two move together */
+[data-v='3'] .b3-float {
+  position: relative;
+  width: var(--bw);
+  height: var(--bh);
+  transform-style: preserve-3d;
+  animation: b3-bob 5.2s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -1.3s);
+}
+@keyframes b3-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(var(--bw) * -0.1));
+  }
+}
+[data-v='3'] .b3-book {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(-12deg) rotateY(26deg);
+  transition: transform 1.3s var(--xm-ease);
+}
+/* opening, it turns to face you and slides a little right so the open cover stays inside its own place */
+[data-v='3'] .b3.is-open .b3-book {
+  transform: translateX(calc(var(--bw) * 0.2)) translateZ(calc(var(--bw) * 0.26)) rotateX(-8deg) rotateY(12deg);
+}
+[data-v='3'] .b3-book > span {
+  position: absolute;
+}
+/* leather, the same for all four */
+[data-v='3'] .b3-back,
+[data-v='3'] .b3-front,
+[data-v='3'] .b3-spine {
+  background:
+    radial-gradient(120% 80% at 30% 20%, rgba(255, 255, 255, 0.1), transparent 60%),
+    linear-gradient(160deg, #7c1626, #4b0a15 70%, #3a0710);
+}
+[data-v='3'] .b3-back {
+  inset: 0;
+  border-radius: 2px 5px 5px 2px;
+  transform: translateZ(calc(var(--bd) / -2));
+}
+[data-v='3'] .b3-spine {
+  top: 0;
+  left: calc(var(--bd) / -2);
+  width: var(--bd);
+  height: 100%;
+  border-radius: 3px;
+  transform: rotateY(-90deg);
+  background:
+    linear-gradient(transparent 12%, rgba(255, 215, 106, 0.85) 12% 14%, transparent 14% 18%, rgba(255, 215, 106, 0.85) 18% 19.5%, transparent 19.5% 80.5%, rgba(255, 215, 106, 0.85) 80.5% 82%, transparent 82% 86%, rgba(255, 215, 106, 0.85) 86% 88%, transparent 88%),
+    linear-gradient(90deg, #3a0710, #6d1322 50%, #3a0710);
+}
+/* the page block: fore-edge, top edge and the title page in front */
+[data-v='3'] .b3-edge {
+  top: 3px;
+  height: calc(100% - 6px);
+  width: calc(var(--bd) - 4px);
+  left: calc(var(--bw) - 4px - (var(--bd) - 4px) / 2);
+  transform: rotateY(90deg);
+  background: repeating-linear-gradient(90deg, #f3e6c9 0 1.5px, #d9c7a2 1.5px 2.5px);
+}
+[data-v='3'] .b3-top {
+  left: 0;
+  width: calc(100% - 4px);
+  height: calc(var(--bd) - 4px);
+  top: calc(3px - (var(--bd) - 4px) / 2);
+  transform: rotateX(90deg);
+  background: repeating-linear-gradient(0deg, #f6ead0 0 1.5px, #dccaa6 1.5px 2.5px);
+}
+[data-v='3'] .b3-page {
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  right: 4px;
+  transform: translateZ(calc(var(--bd) / 2 - 2px));
+  display: grid !important;
+  align-content: center;
+  justify-items: center;
+  gap: calc(var(--bw) * 0.05);
+  padding: 10% 9%;
+  text-align: center;
+  color: #4a2a18;
+  border-radius: 1px 3px 3px 1px;
+  background:
+    linear-gradient(90deg, rgba(120, 80, 30, 0.22), transparent 14%),
+    radial-gradient(120% 90% at 50% 30%, #fffaf0, #f1e4c6);
+  box-shadow: inset 0 0 0 calc(var(--bw) * 0.045) #fbf3e1, inset 0 0 0 calc(var(--bw) * 0.055) rgba(168, 122, 38, 0.65);
+}
+[data-v='3'] .b3-page small {
+  font: 600 calc(var(--bw) * 0.075) / 1.2 var(--f-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9a6b1f;
+}
+[data-v='3'] .b3-page b {
+  font: 600 calc(var(--bw) * 0.13) / 1.05 var(--f-display);
+  color: #3d1f12;
+}
+[data-v='3'] .b3-orn {
+  width: calc(var(--bw) * 0.12);
+  height: calc(var(--bw) * 0.12);
+  background: #b8862c;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+[data-v='3'] .b3-rule {
+  width: 46%;
+  height: 1px;
+  margin-top: calc(var(--bw) * 0.03);
+  background: linear-gradient(90deg, transparent, #b8862c, transparent);
+}
+/* the front cover swings open on its spine */
+[data-v='3'] .b3-cover {
+  inset: 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--bd) / 2));
+  transition: transform 1.4s var(--xm-ease);
+}
+[data-v='3'] .b3.is-open .b3-cover {
+  transform: translateZ(calc(var(--bd) / 2)) rotateY(-120deg);
+}
+[data-v='3'] .b3-front,
+[data-v='3'] .b3-inside {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 2px 5px 5px 2px;
+}
+[data-v='3'] .b3-front {
+  display: grid !important;
+  place-items: center;
+  box-shadow: inset 3px 0 0 rgba(0, 0, 0, 0.25), inset 0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+/* a gold-tooled frame with a small star above and below the title */
+[data-v='3'] .b3-frame {
+  position: absolute;
+  inset: 9% 11% 9% 14%;
+  border: 1px solid rgba(255, 215, 106, 0.75);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0), inset 0 0 0 4px rgba(255, 215, 106, 0.35);
+}
+[data-v='3'] .b3-frame::before,
+[data-v='3'] .b3-frame::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: calc(var(--bw) * 0.11);
+  height: calc(var(--bw) * 0.11);
+  margin-left: calc(var(--bw) * -0.055);
+  background: linear-gradient(135deg, #fff1b8, #e2b04a 55%, #b07f25);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+[data-v='3'] .b3-frame::before {
+  top: 12%;
+}
+[data-v='3'] .b3-frame::after {
+  bottom: 12%;
+}
+/* gold-foil title */
+[data-v='3'] .b3-front b {
+  position: relative;
+  max-width: 74%;
+  margin-left: 6%;
+  font: 600 calc(var(--bw) * 0.118) / 1.05 var(--f-display);
+  letter-spacing: 0.01em;
+  text-align: center;
+  color: transparent;
+  background: linear-gradient(170deg, #fff4c2 0%, #f2c14e 38%, #b98626 62%, #ffe9a0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+[data-v='3'] .b3-inside {
+  transform: rotateY(180deg);
+  /* the endpaper inside the cover, with the leather turned in at its edges */
+  background:
+    linear-gradient(270deg, rgba(60, 30, 10, 0.3), transparent 18%),
+    radial-gradient(120% 90% at 50% 30%, #f4e7c8, #d9c08c);
+  box-shadow: inset 0 0 0 calc(var(--bw) * 0.045) #5a0d1a, inset 0 0 0 calc(var(--bw) * 0.055) rgba(255, 215, 106, 0.5);
+}
+/* a little snow on top of each book */
+[data-v='3'] .b3-snow {
+  top: calc(var(--bw) * -0.09);
+  left: -2px;
+  width: calc(100% - 2px);
+  height: calc(var(--bw) * 0.14);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 16' preserveAspectRatio='none'%3E%3Cpath d='M0 16C2 9 8 6 15 8C20 2 31 1 37 6C43 1 55 0 62 5C69 1 80 2 86 7C92 5 99 9 100 16Z' fill='%23fff'/%3E%3Cpath d='M8 9C14 6 20 6 25 7' stroke='%23e6eefc' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") no-repeat center bottom / 100% 100%;
+  filter: drop-shadow(0 1px 1px rgba(0, 30, 15, 0.3));
+}
+/* each book's soft shadow breathes with its bob */
+[data-v='3'] .b3-shadow {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 0;
+  height: calc(var(--bw) * 0.16);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 20, 10, 0.55), transparent);
+  animation: b3-shadow 5.2s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -1.3s);
+}
+@keyframes b3-shadow {
+  from {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  to {
+    transform: scaleX(0.84);
+    opacity: 0.7;
+  }
+}
+/* warm light under the open book */
+[data-v='3'] .b3-hit::after {
+  content: '';
+  position: absolute;
+  left: -30%;
+  right: -30%;
+  top: 0;
+  bottom: -10%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 214, 140, 0.32), transparent);
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+[data-v='3'] .b3.is-open .b3-hit::after {
+  opacity: 1;
+}
+[data-v='3'] .b3-label {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+  line-height: 1.15;
+}
+[data-v='3'] .b3-label span {
+  font: 500 10px/1 var(--f-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #cfe9da;
+}
+[data-v='3'] .b3-label b {
+  font: 600 clamp(13px, 3.4cqw, 18px) / 1.1 var(--f-display);
+  color: var(--xm-gold);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   03 · Memorial Corner: Nani's portrait in a gold frame
+   ========================================================================== */
+[data-v='3'] .art-voice {
+  aspect-ratio: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'photo photo'
+    'meta controls'
+    'quote quote';
+  align-items: center;
+  gap: 20px 16px;
+  padding: clamp(16px, 2.4vw, 26px);
+}
+[data-v='3'] .art-voice::before,
+[data-v='3'] .art-voice .voice-ring {
+  display: none;
+}
+[data-v='3'] .art-voice .voice-meta,
+[data-v='3'] .art-voice .voice-foot,
+[data-v='3'] .art-voice .mem-quote,
+[data-v='3'] .art-voice .voice-controls {
+  position: static;
+}
+[data-v='3'] .art-voice .voice-meta {
+  grid-area: meta;
+  padding-left: 4px;
+}
+[data-v='3'] .art-voice .voice-foot {
+  display: contents;
+}
+[data-v='3'] .art-voice .voice-controls {
+  grid-area: controls;
+  justify-self: end;
+}
+[data-v='3'] .art-voice .mem-quote {
+  grid-area: quote;
+  justify-self: center;
+  max-width: 34ch;
+  padding-bottom: 4px;
+}
+[data-v='3'] .nani-frame {
+  grid-area: photo;
+  position: relative;
+  aspect-ratio: 16 / 11;
+  padding: 8px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #8a6420 0%, #f7d98a 20%, #b8892f 42%, #ffe7a6 60%, #a87a26 82%, #f2cf7a 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 244, 210, 0.7),
+    0 0 0 1px rgba(60, 30, 0, 0.4),
+    0 22px 44px -20px rgba(0, 0, 0, 0.75);
+}
+/* the inner bevel of the frame */
+[data-v='3'] .nani-frame::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  z-index: 3;
+  border-radius: 2px;
+  pointer-events: none;
+  border: 1px solid rgba(70, 40, 5, 0.6);
+  box-shadow: inset 0 0 0 2px rgba(255, 236, 180, 0.35), inset 0 0 28px rgba(0, 0, 0, 0.35);
+}
+/* small gold rosettes on the corners */
+[data-v='3'] .nani-frame::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  z-index: 4;
+  pointer-events: none;
+  --r: radial-gradient(circle, #fff1b8 0 2px, #d9a640 2.5px 4.5px, #8a6420 5px 5.5px, transparent 6px);
+  background: var(--r) 0 0 / 14px 14px no-repeat, var(--r) 100% 0 / 14px 14px no-repeat, var(--r) 0 100% / 14px 14px no-repeat, var(--r) 100% 100% / 14px 14px no-repeat;
+}
+[data-v='3'] .nani-media {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #0f3b2b;
+}
+/* .nani-move carries the scroll parallax; the picture inside breathes */
+[data-v='3'] .nani-move {
+  position: absolute;
+  inset: -4% 0;
+}
+[data-v='3'] .nani-img,
+[data-v='3'] .nani-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: var(--nani-pos, 80% 30%);
+}
+[data-v='3'] .nani-img {
+  transform-origin: 62% 32%;
+  animation: nani-breathe 7s ease-in-out infinite alternate;
+}
+@keyframes nani-breathe {
+  from {
+    transform: scale(1.015);
+  }
+  to {
+    transform: scale(1.055) translateY(-0.5%);
+  }
+}
+[data-v='3'] .nani-video {
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+[data-v='3'] .nani-frame.has-video .nani-video {
+  opacity: 1;
+}
+/* a soft warm light that flickers like a lamp in the room */
+[data-v='3'] .nani-glow {
+  position: absolute;
+  inset: 8px;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 2px;
+  background:
+    radial-gradient(55% 60% at 72% 28%, rgba(255, 196, 110, 0.26), transparent 70%),
+    radial-gradient(40% 50% at 12% 70%, rgba(255, 170, 90, 0.12), transparent 70%),
+    linear-gradient(180deg, transparent 62%, rgba(6, 26, 16, 0.32));
+  animation: nani-flicker 5.3s linear infinite;
+}
+@keyframes nani-flicker {
+  0% { opacity: 0.82; }
+  9% { opacity: 0.96; }
+  17% { opacity: 0.78; }
+  29% { opacity: 1; }
+  41% { opacity: 0.86; }
+  52% { opacity: 0.95; }
+  63% { opacity: 0.76; }
+  77% { opacity: 0.98; }
+  88% { opacity: 0.84; }
+  100% { opacity: 0.82; }
+}
+/* a sound wave in the voice note pill, moving only while it plays */
+[data-v='3'] .vn-wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+}
+[data-v='3'] .vn-wave i {
+  width: 2px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--xm-gold);
+  opacity: 0.85;
+  transform: scaleY(var(--h, 0.4));
+  transform-origin: center;
+  animation: vn-eq 0.9s ease-in-out infinite alternate paused;
+  animation-delay: calc(var(--k) * -0.13s);
+}
+[data-v='3'] .voice-controls:has(.play[aria-pressed='true']) .vn-wave i {
+  animation-play-state: running;
+}
+@keyframes vn-eq {
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* ---------- tablet and phone ---------- */
+@media (max-width: 1024px) {
+  [data-v='3'] #books.feature {
+    grid-template-columns: 1fr;
+  }
+  [data-v='3'] .art {
+    justify-self: center;
+  }
+}
+@media (max-width: 640px) {
+  [data-v='3'] .art-books3 {
+    aspect-ratio: auto;
+    padding: 30px 0 26px;
+    --bw: min(17.6cqw, 116px);
+  }
+  [data-v='3'] .b3-row {
+    gap: calc(var(--bw) * 0.3);
+  }
+  [data-v='3'] .b3-label span {
+    font-size: 8.5px;
+    letter-spacing: 0.1em;
+  }
+  [data-v='3'] .b3-label b {
+    font-size: 12.5px;
+    white-space: normal;
+  }
+  [data-v='3'] .art-voice {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'photo'
+      'meta'
+      'quote'
+      'controls';
+    gap: 16px;
+    padding: 14px;
+  }
+  [data-v='3'] .art-voice .voice-meta {
+    padding-left: 8px;
+  }
+  [data-v='3'] .art-voice .voice-controls {
+    justify-self: center;
+  }
+  [data-v='3'] .nani-frame {
+    aspect-ratio: 1 / 1;
+    --nani-pos: 66% 30%;
+  }
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  [data-v='3'] .xm-lights .bulb,
+  [data-v='3'] .xm-scene .tl,
+  [data-v='3'] .orn,
+  [data-v='3'] .b3-float,
+  [data-v='3'] .b3-shadow,
+  [data-v='3'] .nani-img,
+  [data-v='3'] .nani-glow,
+  [data-v='3'] .vn-wave i {
+    animation: none;
+  }
+  [data-v='3'] .sleigh-fly {
+    display: none;
+  }
+  [data-v='3'] .b3-book,
+  [data-v='3'] .b3-cover {
+    transition-duration: 0.01s;
+  }
+  [data-v='3'] .page-wish .topbar {
+    transition: none;
+  }
+}

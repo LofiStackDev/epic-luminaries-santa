@@ -1,7 +1,7 @@
 import './styles/base.css'
 import './styles/call.css'
 import { gsap } from 'gsap'
-import { GL, INTRO, THEME, deviceTier, prefersReducedMotion } from './theme'
+import { GL, INTRO, THEME, V3, deviceTier, prefersReducedMotion } from './theme'
 import { createOrb, type Orb, type OrbMode } from './scenes/orb'
 import { TEXT, scriptedReply, type Lang } from './lib/script'
 import Lenis from 'lenis'
@@ -33,7 +33,7 @@ const API_TIMEOUT_MS = 15000
 const ENDPOINT = window.SANTA_CONFIG?.endpoint || ''
 const q = new URLSearchParams(location.search)
 const themeParam = q.get('theme') ? `&theme=${encodeURIComponent(q.get('theme')!)}` : ''
-const NEXT_URL = `wishlist.html?from=santa${themeParam}`
+const NEXT_URL = `wishlist.html?from=santa${themeParam}${q.get('v') ? `&v=${encodeURIComponent(q.get('v')!)}` : ''}`
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const body = document.body
@@ -56,11 +56,17 @@ let sceneProgress = 0
 let stageFrozen = false
 const FILM = INTRO === 'film'
 let lenis: Lenis | null = null
+let filmScroll: (() => void) | null = null
 
 async function setupFilm() {
   body.classList.add('is-film')
   const { createFilm } = await import('./scenes/film')
-  const film = createFilm($<HTMLCanvasElement>('film'), { reducedMotion: still, onProgress: (p) => (sceneProgress = Math.max(sceneProgress, p)) })
+  const film = createFilm($<HTMLCanvasElement>('film'), {
+    reducedMotion: still,
+    base: V3 ? '/film3' : '/film',
+    smooth: V3,
+    onProgress: (p) => (sceneProgress = Math.max(sceneProgress, p)),
+  })
   const story = $('film-story')
   // the film runs from the top of the story to the moment the call form fills the screen
   const onScroll = () => {
@@ -72,6 +78,7 @@ async function setupFilm() {
   window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('resize', onScroll)
   onScroll()
+  filmScroll = onScroll
   // reveal each line of the story as it arrives
   const io = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && e.target.classList.add('seen')), { threshold: 0.35 })
   document.querySelectorAll('.beat, .intro').forEach((el) => io.observe(el))
@@ -147,7 +154,9 @@ function enterSite(withSound: boolean) {
     window.scrollTo(0, 0)
     document.documentElement.classList.remove('locked')
     if (!still) {
-      lenis = new Lenis({ lerp: 0.075, wheelMultiplier: 0.8 })
+      lenis = V3 ? new Lenis({ lerp: 0.085, wheelMultiplier: 0.65, touchMultiplier: 1.1 }) : new Lenis({ lerp: 0.075, wheelMultiplier: 0.8 })
+      // the film reads Lenis's smoothed position in the same frame it moves, so they never drift apart
+      if (V3) lenis.on('scroll', () => filmScroll?.())
       const raf = (time: number) => {
         lenis?.raf(time)
         requestAnimationFrame(raf)
@@ -424,7 +433,17 @@ async function startCall(n: string, l: Lang) {
     stageFrozen = true
     stage?.setActive(false)
   }
-  orb = createOrb(orbHost, { palette: GL, tier, reducedMotion: still })
+  if (V3) {
+    const { createSantaVideo } = await import('./scenes/santa')
+    const santa = createSantaVideo(orbHost, { reducedMotion: still })
+    orb = {
+      setMode: (m) => santa.setTalking(m === 'speaking'),
+      pulse() {},
+      setInput() {},
+      setActive: (on) => santa.setActive(on),
+      dispose: () => santa.dispose(),
+    }
+  } else orb = createOrb(orbHost, { palette: GL, tier, reducedMotion: still })
   setState('connecting')
   if (!still) {
     gsap.from('.orb-stage', { scale: 0.6, autoAlpha: 0, duration: 1.2, ease: 'expo.out' })
