@@ -11,13 +11,12 @@
     "migrate": "tsx scripts/migrate.ts",
     "ingest": "tsx scripts/ingest.ts",
     "voice": "tsx scripts/design-voice.ts",
+    "voice-secrets": "tsx scripts/voice-secrets.ts",
+    "voice-agents": "tsx scripts/voice-agents.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@livekit/components-react": "^2.9.26",
-    "@livekit/components-styles": "^1.2.0",
-    "livekit-client": "^2.26.3",
-    "livekit-server-sdk": "^2.21.0",
+    "@elevenlabs/client": "^1.44.1",
     "next": "16.5.3",
     "pg": "^8.23.1",
     "react": "19.3.1",

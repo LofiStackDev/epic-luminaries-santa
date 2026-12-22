@@ -16,6 +16,8 @@ export type Appearance = {
   quote?: string;
   /** Small print under the call form. */
   note?: string;
+  /** Spoken when a call goes on after the caller left an email address. */
+  resume?: string;
   /** File names in content/<slug>/media, or full URLs. */
   media?: { poster?: string; wave?: string; idle?: string; talk?: string };
 };

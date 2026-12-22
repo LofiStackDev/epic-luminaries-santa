@@ -12,6 +12,7 @@ export type Persona = {
   suggested_questions: string[];
   voice_id: string | null;
   tts_model: string | null;
+  voice_agent_id: string | null;
   appearance: Appearance;
 };
 
@@ -25,7 +26,7 @@ export async function getPersona(slug: string): Promise<Persona | null> {
   if (hit && Date.now() - hit.at < TTL_MS) return hit.p;
   const { rows } = await db().query<Persona>(
     `SELECT id, slug, name, era, language, system_prompt, greeting,
-            suggested_questions, voice_id, tts_model, appearance
+            suggested_questions, voice_id, tts_model, voice_agent_id, appearance
        FROM personas WHERE slug = $1`,
     [slug],
   );

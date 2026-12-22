@@ -1,47 +1,78 @@
-// POST /api/voice/token?slug=santa
-// Issues a LiveKit access token for a fresh, server-named room and dispatches
-// the voice agent into it with the persona in the dispatch metadata.
-// Response shape matches livekit-client's TokenSource.endpoint: 201 { server_url, participant_token }.
+// POST /api/voice/token?slug=santa                          -> a new call
+// POST /api/voice/token?slug=santa  { ticket, email, transcript } -> 2 more minutes
+//
+// Returns a one-call token for the persona's private ElevenLabs agent. The agent
+// itself ends every conversation after CALL_SECONDS, so more time needs a second
+// token, and that is only given once per call, for an email address. The address
+// is stored with a short summary of the call.
 import { randomUUID } from "node:crypto";
-import { AccessToken, RoomAgentDispatch, RoomConfiguration } from "livekit-server-sdk";
+import { after } from "next/server";
 import { rateLimited } from "@/lib/auth";
+import { runBrain } from "@/lib/brain/brain";
+import { db } from "@/lib/db";
 import { getPersona } from "@/lib/personas";
+import { CALL_SECONDS, EMAIL_RE } from "@/lib/voice/limits";
+import { saveCallSummary } from "@/lib/voice/summary";
+import { makeTicket, readTicket } from "@/lib/voice/ticket";
+
+export const maxDuration = 30;
+
+const fail = (status: number, error: string) => Response.json({ error }, { status });
+
+async function agentToken(agentId: string): Promise<string | null> {
+  const res = await fetch(
+    `https://api.elevenlabs.io/v1/convai/conversation/token?agent_id=${encodeURIComponent(agentId)}`,
+    { headers: { "xi-api-key": process.env.ELEVEN_API_KEY! }, signal: AbortSignal.timeout(10_000) },
+  );
+  if (res.ok) return (await res.json()).token;
+  console.error("[voice] ElevenLabs gave no token:", res.status, (await res.text()).slice(0, 200));
+  return null;
+}
 
 export async function POST(req: Request) {
-  const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env;
-  const agentName = process.env.LIVEKIT_AGENT_NAME || "luminary-voice";
-  if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) {
-    return Response.json({ error: "LiveKit is not configured" }, { status: 500 });
-  }
-  if (rateLimited(req, 10)) return Response.json({ error: "Too many calls" }, { status: 429 });
+  if (!process.env.ELEVEN_API_KEY) return fail(500, "Voice calls are not configured");
+  if (rateLimited(req, 10)) return fail(429, "Too many calls. Wait a minute and try again.");
 
-  // Persona comes from the query string; everything else (room, identity,
-  // dispatch) is decided here, never copied from the client's request body.
   const slug = new URL(req.url).searchParams.get("slug") || "";
   const persona = /^[a-z0-9-]{1,63}$/.test(slug) ? await getPersona(slug) : null;
-  if (!persona) return Response.json({ error: "Unknown persona" }, { status: 404 });
-  if (!persona.voice_id) return Response.json({ error: "This persona has no voice" }, { status: 400 });
+  if (!persona) return fail(404, "Unknown persona");
+  if (!persona.voice_agent_id) return fail(400, "This persona can't take calls yet");
 
-  const callId = randomUUID();
-  const roomName = `call-${persona.slug}-${callId.slice(0, 8)}`;
-  const identity = `user-${callId.slice(0, 12)}`;
-  const personaMeta = JSON.stringify({ persona_id: persona.id, slug: persona.slug });
+  const body = await req.json().catch(() => null);
+  if (body?.ticket === undefined) {
+    const token = await agentToken(persona.voice_agent_id).catch(() => null);
+    if (!token) return fail(502, "The voice service didn't answer");
+    // Wake the brain, the database and the prompt cache while the greeting plays,
+    // so the first answer isn't slowed. Costs one tiny reply.
+    after(async () => {
+      await runBrain({
+        model: `persona:${slug}:voice`,
+        messages: [{ role: "user", content: "What stories can you tell me?" }],
+        max_tokens: 16,
+      }).catch((e: Error) => console.warn("[voice] warm-up failed:", e.message));
+    });
+    const ticket = makeTicket({ callId: randomUUID(), slug, part: 1, at: Date.now() });
+    return Response.json({ token, ticket, seconds: CALL_SECONDS }, { status: 201 });
+  }
 
-  const at = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, {
-    identity,
-    name: "Guest",
-    metadata: personaMeta,
-    attributes: { persona_id: persona.id, persona_slug: persona.slug },
-    ttl: "15m",
-  });
-  at.addGrant({ roomJoin: true, room: roomName, canPublish: true, canSubscribe: true, canPublishData: true });
-  // Dispatch fires when the room is first created, so every call gets a new room.
-  at.roomConfig = new RoomConfiguration({
-    agents: [new RoomAgentDispatch({ agentName, metadata: personaMeta })],
-  });
+  const call = readTicket(body.ticket);
+  if (!call || call.slug !== slug || call.part !== 1) return fail(403, "This call can't be extended");
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (email.length > 254 || !EMAIL_RE.test(email)) return fail(400, "That email address doesn't look right");
 
-  return Response.json(
-    { server_url: LIVEKIT_URL, participant_token: await at.toJwt(), room_name: roomName },
-    { status: 201 },
+  const token = await agentToken(persona.voice_agent_id).catch(() => null);
+  if (!token) return fail(502, "The voice service didn't answer");
+  const saved = await db().query(
+    `INSERT INTO call_extensions (call_id, persona_id, email) VALUES ($1,$2,$3) ON CONFLICT (call_id) DO NOTHING`,
+    [call.callId, persona.id, email],
   );
+  if (!saved.rowCount) return fail(409, "This call was already extended");
+  // Written after the reply, so the caller doesn't wait for it.
+  after(() =>
+    saveCallSummary(call.callId, persona.id, body.transcript, false).catch((e: Error) =>
+      console.error("[voice] call summary failed:", e.message),
+    ),
+  );
+  const ticket = makeTicket({ ...call, part: 2, at: Date.now() });
+  return Response.json({ token, ticket, seconds: CALL_SECONDS }, { status: 201 });
 }

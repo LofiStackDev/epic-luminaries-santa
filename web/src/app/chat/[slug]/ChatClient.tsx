@@ -9,7 +9,7 @@ import Conversation from "./Conversation";
 import Intro from "./Intro";
 import { useChat, type Msg } from "./useChat";
 
-// LiveKit touches browser APIs; load the voice UI on the client only.
+// The call code touches browser APIs; load the voice UI on the client only.
 const VoiceCall = dynamic(() => import("./VoiceCall"), { ssr: false });
 
 export default function ChatClient({ persona }: { persona: PersonaView }) {

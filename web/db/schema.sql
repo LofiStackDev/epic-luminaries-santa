@@ -23,6 +23,18 @@ CREATE TABLE IF NOT EXISTS personas (
 -- Look and page copy, all optional: see src/lib/appearance.ts.
 ALTER TABLE personas ADD COLUMN IF NOT EXISTS appearance jsonb NOT NULL DEFAULT '{}'::jsonb;
 
+-- The persona's private ElevenLabs agent, filled in by `npm run voice-agents`.
+ALTER TABLE personas ADD COLUMN IF NOT EXISTS voice_agent_id text;
+
+-- One row per call that was extended by leaving an email address.
+CREATE TABLE IF NOT EXISTS call_extensions (
+  call_id    uuid PRIMARY KEY,                        -- one extension per call
+  persona_id uuid REFERENCES personas(id) ON DELETE SET NULL,
+  email      text NOT NULL,
+  summary    text,                                    -- of the call: its first part at sign-up, all of it at the end
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- ONE shared chunk table and ONE shared vector index for every persona,
 -- always filtered by persona_id. Never a table or collection per persona.
 CREATE TABLE IF NOT EXISTS knowledge_chunks (

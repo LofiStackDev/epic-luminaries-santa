@@ -12,6 +12,7 @@
 
 import { createHash } from "node:crypto";
 import { db } from "../db";
+import { HISTORY_CHARS, HISTORY_MAX } from "../voice/limits";
 import { completeChat, type ChatMessage, type ChatResult } from "../llm/gateway";
 
 export type Turn = ChatMessage[]; // a user message plus the assistant reply(ies) that follow it
@@ -39,6 +40,12 @@ export function cleanMessages(raw: any[]): ChatMessage[] {
     out.push({ role: m.role, content });
   }
   return out;
+}
+
+/** What was said on the page before this call. It comes from the browser, so cap it. */
+export function earlierMessages(raw: unknown): ChatMessage[] {
+  if (!Array.isArray(raw)) return [];
+  return cleanMessages(raw.slice(-HISTORY_MAX)).map((m) => ({ ...m, content: m.content.slice(0, HISTORY_CHARS) }));
 }
 
 export function toTurns(msgs: ChatMessage[]): Turn[] {

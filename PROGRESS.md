@@ -35,6 +35,33 @@ uv run agent.py dev                  # voice worker
 
 Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk-preview.ts santa` (from `web/`). Live brain check, with the dev server running: `npx tsx scripts/dev/brain-live.ts` (about $0.002).
 
+## Calls on ElevenLabs agents (2026-12-23, at the user's request)
+
+- **Why:** the free LiveKit plan stops at 5 calls at once. ElevenLabs Starter allows 6, and up to 18 with the extra
+  ones at double price ($0.16 instead of $0.08 a minute). More needs a bigger plan: Creator 10, Pro 20, Scale 30.
+- **How:** one private agent per persona, made by `npm run voice-agents` and saved in `personas.voice_agent_id`. It
+  uses our brain as its language model, so persona, search, safety rules and memory are unchanged. No backup model:
+  another one would answer without the persona's rules. No recording and no stored transcript.
+- **2-minute limit:** enforced by ElevenLabs (`max_duration_seconds`), so a changed page can't get around it.
+- **Email for 2 more minutes:** once per call, checked on the server with a signed ticket. Stored in
+  `call_extensions` with a call summary: the first part when the address is sent, the whole call at the end. The
+  summary leaves out names, ages, addresses and schools, because callers may be children.
+- **Per call, not per person:** calling again starts a new 2 minutes. The address is checked for its form only.
+- **Tested locally on 2026-12-23** against a throwaway database, with ElevenLabs' built-in model standing in for the
+  brain (ElevenLabs can't reach a PC):
+  - English, Bengali and Spanish in one call, each written in its own script; answers began 1.3 to 2.7 s after the
+    caller stopped. That is with the stand-in model, so expect other times with our brain.
+  - ElevenLabs hung up at 120.0 s. In the page: popup at 2:00, address accepted, 2 more minutes, then back to chat
+    with "Your time with Santa is up".
+  - Server: bad address, forged or reused ticket, another persona's ticket and a second extension are all refused.
+  - Brain: recalls a name from the conversation sent along, in English and Bengali; ignores junk.
+  - Silence: ElevenLabs hung up 30 s after the greeting ended.
+- **Online test on 2026-12-23** with our brain behind the agent: English, Bengali and Spanish in one scripted call, each
+  answered in the same language. Answers began 3.6, 3.3 and 2.9 s after the caller stopped. A real microphone has not
+  been tested yet.
+- ElevenLabs' agent search by name returned nothing for exact names, so `voice-agents` goes through the whole list.
+- Sections below that describe LiveKit are about the earlier worker in `agent/`, kept as a fallback for now.
+
 ## Decisions and defaults (from current provider docs, checked 2026-12-21)
 
 - **Project folder:** `D:\AI` was not empty (unrelated videos), so the prototype lives in `D:\AI\epic-luminaries`.
@@ -75,7 +102,10 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 
 ## Open questions / risks
 
-- **Free ElevenLabs limits:** 10,000 credits a month and 2.5 h of realtime speech-to-text. **All credits were used by 2026-12-23, so characters cannot speak on calls until the reset on 2027-01-22 or a paid plan.** Typed chat is not affected. The free plan does not list a commercial license, so a public launch needs a paid plan.
+- **ElevenLabs Starter plan** (since 2026-12-23): 75 call minutes and 30,000 credits a month. When they run out,
+  calls fail with a message on the page; typed chat is not affected.
+- **Email addresses of callers:** stored with call summaries, without an expiry date, and there is no privacy policy
+  yet. Many countries restrict collecting a child's data without a parent's consent. Check this before a launch.
 - Speech recognition runs with `multilang_mode` on for multilingual personas. In one live call, Spanish spoken after Bengali was written in Bengali letters, and Santa answered in Bengali. It did not happen again in later recognizer tests with the mode off or on, so the fix is not proven.
 - LiveKit Agents on native Windows is not officially documented, but the worker ran every test call here. If it misbehaves, use WSL or Docker.
 - **Voice latency (hosted worker, 2026-12-23):** a normal answer starts about 3 to 3.5 s after the caller stops: 0.9 s to notice the end of speech and finish the transcript, 1.2 to 1.7 s until the brain's first word (search about 0.3 s, OpenAI about 0.7 to 1.2 s), 0.3 to 0.6 s to finish the first sentence, 0.15 s for the voice.

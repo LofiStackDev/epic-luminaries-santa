@@ -11,7 +11,7 @@ import { db } from "../db";
 import { streamChat, type ChatResult, type StreamEvent } from "../llm/gateway";
 import { getPersona, type Persona } from "../personas";
 import { hybridSearch, retrievalGate, type RetrievedChunk } from "../rag/retrieval";
-import { cleanMessages, windowHistory, type WindowResult } from "./history";
+import { cleanMessages, earlierMessages, windowHistory, type WindowResult } from "./history";
 import { assemble, type Channel } from "./prompt";
 
 export class BrainError extends Error {
@@ -69,6 +69,9 @@ type BrainRequest = {
   max_tokens?: number;
   max_completion_tokens?: number;
   debug?: boolean;
+  /** Sent with every voice request: the page's conversation before this call. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  elevenlabs_extra_body?: { history?: any };
 };
 
 async function logUsage(rows: {
@@ -106,7 +109,8 @@ export async function runBrain(body: BrainRequest): Promise<Response> {
   const persona: Persona | null = await getPersona(slug);
   if (!persona) throw new BrainError(404, `Unknown persona "${slug}"`, "model_not_found");
 
-  const msgs = cleanMessages(body.messages);
+  const earlier = channel === "voice" ? earlierMessages(body.elevenlabs_extra_body?.history) : [];
+  const msgs = [...earlier, ...cleanMessages(body.messages)];
   const last = msgs[msgs.length - 1];
   if (!last || last.role !== "user") throw new BrainError(400, "The last message must be a non-empty user message");
   const prior = msgs.slice(0, -1);
