@@ -14,6 +14,11 @@
       var q = new URLSearchParams(location.search).get('theme')
       var t = q === 'storybook' || q === 'gilded' ? q : location.hostname.indexOf('storybook') > -1 ? 'storybook' : 'gilded'
       document.documentElement.setAttribute('data-theme', t)
+      // versions 3 and 4 open with the forest-to-cabin film instead of the ink cottage
+      var i = new URLSearchParams(location.search).get('intro')
+      var film = i === 'film' || (i !== 'cottage' && /-v[34]-|film/.test(location.hostname))
+      document.documentElement.setAttribute('data-intro', film ? 'film' : 'cottage')
+      if (film) document.documentElement.classList.add('locked')
       var m = document.querySelector('meta[name=theme-color]')
       if (m) m.setAttribute('content', t === 'storybook' ? '#8a0d1b' : '#05050a')
     })()
@@ -27,6 +32,7 @@
 
   <!-- The 3D cottage: the whole page lives inside this night -->
   <canvas id="house" class="house-canvas" aria-hidden="true"></canvas>
+  <canvas id="film" class="film-canvas" aria-hidden="true"></canvas>
   <div class="veil" aria-hidden="true"></div>
 
   <!-- Loader: an ink cottage draws itself while the scene builds -->
@@ -72,6 +78,22 @@
   </header>
 
   <main>
+    <!-- 0. (film versions) scroll through the forest to Santa's door -->
+    <div class="film-story" id="film-story" aria-label="Scroll through the forest to Santa's cabin">
+      <section class="beat beat-1">
+        <p class="beat-k">Epic Luminaries · Christmas special</p>
+        <h2 class="beat-title">Somewhere past <em>the pines</em></h2>
+        <p class="beat-hint" aria-hidden="true"><span></span>Scroll to walk in</p>
+      </section>
+      <section class="beat beat-2">
+        <h2 class="beat-title">a light is <em>still on</em></h2>
+      </section>
+      <section class="beat beat-3">
+        <p class="beat-k">Santa is taking calls until 25 December</p>
+        <h2 class="beat-title">Knock, and <em>come in</em></h2>
+      </section>
+    </div>
+
     <!-- 1. Outside the cottage: who's calling? -->
     <section class="intro" id="intro" aria-labelledby="intro-title">
       <p class="status"><span class="live-dot" aria-hidden="true"></span>Santa is taking calls until 25 December</p>

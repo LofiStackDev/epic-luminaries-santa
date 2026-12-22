@@ -84,3 +84,7 @@ export function deviceTier(): 'low' | 'mid' | 'high' {
   if (w < 700 || cores <= 4 || mem <= 2) return w < 700 && cores > 6 ? 'mid' : 'low'
   return cores >= 8 ? 'high' : 'mid'
 }
+
+/** Versions 3 and 4 open with the forest-to-cabin film; set by the inline script in index.html. */
+export const INTRO: 'film' | 'cottage' =
+  typeof document !== 'undefined' && document.documentElement.dataset.intro === 'film' ? 'film' : 'cottage'

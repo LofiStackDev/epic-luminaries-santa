@@ -7,3 +7,6 @@ data
 
 .vercel
 .env*
+film-src/*.png
+blender/assets
+blender/*.blend1

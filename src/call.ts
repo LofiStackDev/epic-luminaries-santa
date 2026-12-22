@@ -1,10 +1,10 @@
 import './styles/base.css'
 import './styles/call.css'
 import { gsap } from 'gsap'
-import { GL, THEME, deviceTier, prefersReducedMotion } from './theme'
+import { GL, INTRO, THEME, deviceTier, prefersReducedMotion } from './theme'
 import { createOrb, type Orb, type OrbMode } from './scenes/orb'
 import { TEXT, scriptedReply, type Lang } from './lib/script'
-import type { HouseScene } from './scenes/house'
+import Lenis from 'lenis'
 
 /* Talk to Santa: knock on the cottage door, a one-minute voice + text call, then off to the wishlist. */
 
@@ -49,28 +49,63 @@ const typeForm = $<HTMLFormElement>('type-form'), typeInput = $<HTMLInputElement
 const nameInput = $<HTMLInputElement>('first-name'), langSelect = $<HTMLSelectElement>('lang'), nameHint = $('name-hint')
 $<HTMLAnchorElement>('go-now').href = NEXT_URL
 
-/* ---------- the cottage ---------- */
-let house: HouseScene | null = null
+/* ---------- the scene: the ink cottage (versions 1, 2) or the forest film (versions 3, 4) ---------- */
+type Stage = { enter(): Promise<void>; leave(): Promise<void>; setPointer(x: number, y: number): void; setActive(on: boolean): void }
+let stage: Stage | null = null
 let sceneProgress = 0
-const houseCanvas = $<HTMLCanvasElement>('house')
-const houseReady = import('./scenes/house')
-  .then(({ createHouseScene }) => {
-    house = createHouseScene(houseCanvas, {
-      palette: GL,
-      tier,
-      reducedMotion: still,
-      onProgress: (p) => (sceneProgress = Math.max(sceneProgress, p)),
+const FILM = INTRO === 'film'
+let lenis: Lenis | null = null
+
+async function setupFilm() {
+  body.classList.add('is-film')
+  const { createFilm } = await import('./scenes/film')
+  const film = createFilm($<HTMLCanvasElement>('film'), { reducedMotion: still, onProgress: (p) => (sceneProgress = Math.max(sceneProgress, p)) })
+  const story = $('film-story')
+  // the film runs from the top of the story to the moment the call form fills the screen
+  const onScroll = () => {
+    const start = story.offsetTop
+    const end = intro.offsetTop + intro.offsetHeight - innerHeight
+    film.setTarget((scrollY - start) / Math.max(1, end - start))
+    body.classList.toggle('film-done', scrollY > end - innerHeight * 0.35)
+  }
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onScroll)
+  onScroll()
+  // reveal each line of the story as it arrives
+  const io = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && e.target.classList.add('seen')), { threshold: 0.35 })
+  document.querySelectorAll('.beat, .intro').forEach((el) => io.observe(el))
+  stage = {
+    enter: () => film.playTo(1, 900),
+    // step back out of the door and through the forest while the sleigh leaves
+    leave: () => film.playTo(0, 2800),
+    setPointer() {},
+    setActive: (on) => film.setActive(on),
+  }
+}
+
+const stageReady: Promise<void> = FILM
+  ? setupFilm().catch((err) => {
+      console.warn('Film unavailable.', err)
+      sceneProgress = 1
     })
-  })
-  .catch((err) => {
-    console.warn('Cottage scene unavailable, using the painted fallback.', err)
-    body.classList.add('no-webgl')
-  })
-  .finally(() => (sceneProgress = 1))
+  : import('./scenes/house')
+      .then(({ createHouseScene }) => {
+        stage = createHouseScene($<HTMLCanvasElement>('house'), {
+          palette: GL,
+          tier,
+          reducedMotion: still,
+          onProgress: (p) => (sceneProgress = Math.max(sceneProgress, p)),
+        })
+      })
+      .catch((err) => {
+        console.warn('Cottage scene unavailable, using the painted fallback.', err)
+        body.classList.add('no-webgl')
+      })
+      .finally(() => (sceneProgress = 1))
 
 window.addEventListener(
   'pointermove',
-  (e) => house?.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1),
+  (e) => stage?.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1),
   { passive: true },
 )
 
@@ -107,6 +142,20 @@ function enterSite(withSound: boolean) {
   body.dataset.phase = 'intro'
   const tl = gsap.timeline()
   tl.to(loader, { autoAlpha: 0, duration: still ? 0.2 : 0.9, ease: 'power2.inOut', onComplete: () => loader.remove() })
+  if (FILM) {
+    window.scrollTo(0, 0)
+    document.documentElement.classList.remove('locked')
+    if (!still) {
+      lenis = new Lenis({ lerp: 0.075, wheelMultiplier: 0.8 })
+      const raf = (time: number) => {
+        lenis?.raf(time)
+        requestAnimationFrame(raf)
+      }
+      requestAnimationFrame(raf)
+      tl.from('.topbar', { y: -16, autoAlpha: 0, duration: 0.7, ease: 'power3.out' }, '-=0.35')
+    }
+    return
+  }
   if (!still) {
     tl.from('.topbar', { y: -16, autoAlpha: 0, duration: 0.7, ease: 'power3.out' }, '-=0.35')
     tl.from('.intro .status', { y: 12, autoAlpha: 0, duration: 0.6, ease: 'power3.out' }, '<0.05')
@@ -362,8 +411,10 @@ async function startCall(n: string, l: Lang) {
 
   // Walk up to the door and step inside while the line connects.
   gsap.to(intro, { autoAlpha: 0, y: still ? 0 : -20, duration: 0.6, ease: 'power2.in', onComplete: () => (intro.hidden = true) })
-  await houseReady
-  await Promise.all([house?.enter() ?? Promise.resolve(), new Promise((r) => setTimeout(r, 650))])
+  lenis?.stop()
+  document.documentElement.classList.add('locked')
+  await stageReady
+  await Promise.all([stage?.enter() ?? Promise.resolve(), new Promise((r) => setTimeout(r, 650))])
 
   call.hidden = false
   body.dataset.phase = 'call'
@@ -403,7 +454,7 @@ async function endCall() {
   await new Promise<void>((r) => gsap.to(call, { autoAlpha: 0, duration: 0.6, ease: 'power2.in', onComplete: r }))
   orb?.dispose()
   orb = null
-  const leaving = house?.leave() ?? Promise.resolve()
+  const leaving = stage?.leave() ?? Promise.resolve()
   farewell.hidden = false
   if (!still) gsap.from(farewell.children, { y: 18, autoAlpha: 0, stagger: 0.1, duration: 0.8, ease: 'power3.out', delay: 0.4 })
   const bar = $('farewell-bar')
@@ -438,5 +489,5 @@ typeForm.addEventListener('submit', (e) => {
 })
 $('end').addEventListener('click', endCall)
 
-document.addEventListener('visibilitychange', () => house?.setActive(!document.hidden))
+document.addEventListener('visibilitychange', () => stage?.setActive(!document.hidden))
 body.dataset.theme = THEME
