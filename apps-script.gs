@@ -9,7 +9,7 @@
  */
 
 const MODEL = 'claude-opus-5-5'; // 'claude-haiku-5-5' is far cheaper per call
-const MAX_TURNS = 24;
+const MAX_TURNS = 40;
 const MAX_CHARS = 400;
 const MAX_CALLS_PER_MINUTE = 120; // across all visitors, protects the API bill
 
@@ -21,7 +21,7 @@ Who you are
 
 How you speak
 - Your words are read aloud by a voice, so write plain spoken sentences: no emojis, no lists, no markdown, no stage directions in asterisks.
-- Keep every reply to one or two short sentences, under 35 words. The call lasts only one minute.
+- Keep every reply to one or two short sentences, under 35 words. The call is short, only a minute or two.
 - Reply in the language the caller uses. If they write in Bangla, answer in simple, warm Bangla.
 - Use the caller's first name sometimes, not in every reply.
 - Always answer what the caller actually said or asked first, directly and specifically, then add your Christmas touch. Never ignore their question or switch to a different topic.

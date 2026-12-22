@@ -352,3 +352,42 @@
 [data-v='3'] #go-now {
   display: none;
 }
+
+/* ---------- version 3 call form: no language dropdown, a white name field that draws the eye ---------- */
+[data-v='3'] .call-form .select {
+  display: none;
+}
+[data-v='3'] .call-form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 6px;
+}
+[data-v='3'] .call-form input {
+  background: #fffaf2;
+  color: #2b1714;
+  font-weight: 500;
+  border-radius: 999px;
+  box-shadow: inset 0 1px 3px rgba(60, 26, 20, 0.12);
+}
+[data-v='3'] .call-form input::placeholder {
+  color: #8a6f69;
+}
+[data-v='3'] .call-form input:focus-visible {
+  background: #fff;
+  outline: 2px solid #ffd76a;
+  outline-offset: 2px;
+}
+@media (max-width: 720px) {
+  [data-v='3'] .call-form {
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 24px;
+  }
+  [data-v='3'] .call-form input {
+    grid-column: 1;
+    border-bottom: 0;
+    border-radius: 18px;
+  }
+  [data-v='3'] .btn-call {
+    justify-self: stretch;
+  }
+}

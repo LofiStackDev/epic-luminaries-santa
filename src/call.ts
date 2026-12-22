@@ -29,7 +29,7 @@ type SpeechRecognitionLike = {
   onend: (() => void) | null
 }
 
-const CALL_SECONDS = 60
+const CALL_SECONDS = V3 ? 120 : 60
 const API_TIMEOUT_MS = 15000
 const ENDPOINT = window.SANTA_CONFIG?.endpoint || ''
 const q = new URLSearchParams(location.search)
@@ -155,7 +155,11 @@ if (!V3) {
 }
 
 async function enterSite(withSound: boolean) {
-  window.Jingle?.setEnabled(withSound)
+  // the music script may load after this one (bundled module scripts run first), so wait for it
+  const setMusic = () => window.Jingle?.setEnabled(withSound)
+  if (window.Jingle) setMusic()
+  else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setMusic, { once: true })
+  else window.addEventListener('load', setMusic, { once: true })
   body.dataset.phase = 'intro'
   const tl = gsap.timeline()
   tl.to(loader, { autoAlpha: 0, duration: still ? 0.2 : 0.9, ease: 'power2.inOut', onComplete: () => loader.remove() })
@@ -197,7 +201,8 @@ $('enter-sound').addEventListener('click', () => enterSite(true))
 $('enter-quiet').addEventListener('click', () => enterSite(false))
 if (V3) {
   loader.remove()
-  enterSite(false) // music stays off until the visitor turns it on in the top bar
+  // music is on by default; browsers start sound at the visitor's first tap, click or key press
+  enterSite(true)
 }
 
 /* ---------- Santa's orb ---------- */
@@ -348,7 +353,7 @@ function startListening() {
   speakToken++
   heard = ''
   capYou.textContent = ''
-  recognition.lang = lang === 'bn' ? 'bn-BD' : 'en-US'
+  recognition.lang = V3 ? navigator.language || 'en-US' : lang === 'bn' ? 'bn-BD' : 'en-US'
   try {
     recognition.start()
     setListening(true)
@@ -515,18 +520,37 @@ async function endCall() {
 }
 
 /* ---------- events ---------- */
+// version 3 is multilingual with no dropdown: the browser's language picks the greeting and voice,
+// and Santa's AI replies in whatever language the caller speaks or types
+function chosenLang(): Lang {
+  if (V3) return /^bn/i.test(navigator.language || '') ? 'bn' : 'en'
+  return langSelect.value === 'bn' ? 'bn' : 'en'
+}
+if (V3) {
+  // version 3 copy: calls open on Christmas Eve and last two free minutes
+  const set = (sel: string, text: string) => document.querySelectorAll<HTMLElement>(sel).forEach((el) => {
+    const dot = el.querySelector('.live-dot')
+    el.textContent = text
+    if (dot) el.prepend(dot)
+  })
+  set('.intro .status', 'Santa is taking calls from Christmas Eve')
+  set('.beat-3 .beat-k', 'Santa is taking calls from Christmas Eve')
+  set('.intro .lede', "Knock on Santa's door for two free minutes. Talk out loud or type, in your own language, then meet the 45 luminaries who stay on the line all year.")
+  set('.intro .fine:not(.fine-safe)', 'Free, two minutes, best in Chrome or Edge with your microphone on.')
+  timerEl.textContent = '2:00'
+}
 $('call-form').addEventListener('submit', (e) => {
   e.preventDefault()
   const raw = nameInput.value.replace(/[^\p{L}\p{M} '-]/gu, '').trim().slice(0, 30)
   if (!raw) {
-    nameHint.textContent = langSelect.value === 'bn' ? 'আপনার নাম লিখুন, সান্তা আপনাকে নাম ধরে ডাকবেন।' : 'Tell Santa your first name so he can greet you.'
+    nameHint.textContent = chosenLang() === 'bn' ? 'আপনার নাম লিখুন, সান্তা আপনাকে নাম ধরে ডাকবেন।' : 'Tell Santa your first name so he can greet you.'
     nameInput.focus()
     if (!still) gsap.fromTo('.call-form', { x: -6 }, { x: 0, duration: 0.5, ease: 'elastic.out(1, 0.3)' })
     return
   }
   nameHint.textContent = ''
   const first = raw.split(/\s+/)[0]
-  startCall(first.charAt(0).toUpperCase() + first.slice(1), langSelect.value === 'bn' ? 'bn' : 'en')
+  startCall(first.charAt(0).toUpperCase() + first.slice(1), chosenLang())
 })
 micBtn.addEventListener('click', () => (listening ? stopListening() : startListening()))
 typeForm.addEventListener('submit', (e) => {
