@@ -28,7 +28,7 @@ async function store(name: string, value: string, id: string | null) {
 const [target, loginName] = process.argv.slice(2);
 const SAFE = /^[\w.-]+$/; // these go through a shell
 
-/** The project's address in Vercel's API, and which sign-in to use. */
+/** The project's address in Vercel's API, and which team and sign-in to use. */
 function project(): { path: string; query: string; login: string } {
   if (!target) {
     const { projectId, orgId } = JSON.parse(readFileSync(join(ROOT, ".vercel", "project.json"), "utf8"));
@@ -42,7 +42,7 @@ function project(): { path: string; query: string; login: string } {
   if (!existsSync(join(folder, "auth.json"))) {
     throw new Error(`Not signed in yet. Run: vercel login --global-config "${folder}"`);
   }
-  return { path: name, query: `slug=${team}`, login: ` --global-config "${folder}"` };
+  return { path: name, query: `slug=${team}`, login: ` --scope ${team} --global-config "${folder}"` };
 }
 
 function siteBypass(): string | null {
