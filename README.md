@@ -189,6 +189,29 @@ All of them are listed in [web/.env.example](web/.env.example). The agent reads
 | `VOICE_PREEMPTIVE_GENERATION` | `1` lowers latency but makes extra billed LLM calls |
 | `STT_PRICE_PER_HOUR`, `TTS_PRICE_PER_1K_CHARS` | Voice prices, for cost estimates |
 
+## The Vercel site
+
+https://epic-luminaries-three.vercel.app (every link needs a login to the Vercel team). The repo is
+connected, so a push to `master` deploys. The root folder is `web`, and functions and the Neon database are
+in Singapore.
+
+New or changed personas also have to go into the online database. From the repo root, with the folder
+linked (`vercel link`):
+
+```powershell
+vercel env run -e production -- npm --prefix web run ingest
+```
+
+Vercel does not hand out the API keys, so they come from `web/.env.local`. The database address comes from
+Vercel.
+
+Then push, so the site gets the persona's pictures and clips. After a schema change, run the same command
+with `migrate` first.
+
+The site does not run the voice worker. Calls need `agent/` running somewhere, with the same LiveKit
+project. A hosted worker also needs `BRAIN_BASE_URL` and `DATABASE_URL` set to the online ones, and a way
+past the login page, because `/api/brain` is behind it too.
+
 ## What it costs
 
 From `usage_log` after the test conversations on 2026-12-22 (gpt-6-luna,

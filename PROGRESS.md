@@ -12,6 +12,7 @@ Running log for the Epic Luminaries prototype. Newest status first.
 | 4. Voice | done | live (2026-12-22): worker runs on native Windows; token route returns 201/404/400 as designed; `agent/tests/live_call.py` passes with a scripted caller (greeting, spoken answer, interruption in about 0.9 s, transcripts, hang-up after 30.5 s of silence, usage_log row). Browser call in Chrome also works, with Soundpad playing the caller's lines: live transcript, spoken answer, interruption, hang-up button. |
 | 5. Second persona + README | done | `odessa-quill` added with a content folder only; `scripts/dev/persona-isolation.ts` passes (neither persona retrieves the other's notes). README written. |
 | 6. UI from `epic-luminaries-santa` | done | 2026-12-22, in the browser: Santa and Odessa text chat with the debug panel, home page, calls in Chrome (typed question, mute, End call, denied microphone, 30 s silence hang-up), phone width. Typecheck, lint and `next build` pass. |
+| 7. Vercel | text chat done | 2026-12-22: live at https://epic-luminaries-three.vercel.app behind Vercel login, with a free Neon database. Tested online: pages, clips, chat with both personas, AI disclosure, voice token (201/404), 401 on a bad brain key. Calls from the online site are not tested. |
 
 ## Blocked on (needs the user)
 
@@ -79,7 +80,10 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 - **Prompt cache:** an identical repeated request hit the cache (2147 of 2150 tokens). OpenAI needs at least 1,024 tokens to cache, and the fixed prefix is a little under that (about 930 tokens), so follow-up turns in a chat got 0 cached tokens (seen in the browser test). Cost effect today is about $0.0001 per message.
 - The reference repo has no license file. Its artwork, clips and code are reused here on the assumption that Epic Luminaries owns it; confirm before a public launch.
 - Vercel: the build copies persona media from `content/`, which sits outside `web/`. Keep "Include source files outside of the Root Directory" on.
+- **Going public:** the Vercel login is what protects the OpenAI, ElevenLabs and LiveKit credit. The rate limits on chat and voice tokens are in memory and per server instance. Add shared limits before removing the login.
+- Chrome timed out several times on the main Vercel address on 2026-12-22 while command-line requests worked. It opened normally later; no cause found.
 
 ## Next
 
-1. Replace the stock voice: `npm run voice -- santa <voice_id>`, then `npm run ingest -- santa`.
+1. Host the voice worker so online calls work without this PC.
+2. Replace the stock voice: `npm run voice -- santa <voice_id>`, then `npm run ingest -- santa`.
