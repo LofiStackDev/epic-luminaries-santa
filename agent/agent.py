@@ -24,6 +24,7 @@ import ssl
 import time
 from pathlib import Path
 
+import aiohttp
 import asyncpg
 from dotenv import load_dotenv
 
@@ -39,6 +40,7 @@ from livekit.agents import (  # noqa: E402
     AgentSession,
     APIConnectOptions,
     CloseEvent,
+    ConversationItemAddedEvent,
     JobContext,
     JobProcess,
     SessionConnectOptions,
@@ -64,6 +66,8 @@ IDLE_TIMEOUT_S = float(os.getenv("VOICE_IDLE_TIMEOUT_S", "30"))
 PREEMPTIVE = os.getenv("VOICE_PREEMPTIVE_GENERATION", "0") == "1"
 STT_PRICE_PER_HOUR = float(os.getenv("STT_PRICE_PER_HOUR", "0.22"))
 TTS_PRICE_PER_1K_CHARS = float(os.getenv("TTS_PRICE_PER_1K_CHARS", "0.04"))
+
+STAGES = ("transcription_delay", "end_of_turn_delay", "llm_node_ttft", "llm_node_ttfs", "tts_node_ttfb", "e2e_latency")
 
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
@@ -97,6 +101,28 @@ async def load_persona(conn: asyncpg.Connection, persona_id: str | None, slug: s
             slug,
         )
     return None
+
+
+async def warm_brain(slug: str) -> None:
+    """Wake the brain while the greeting plays, so the first answer isn't slowed
+    by a sleeping site or database, or by an uncached prompt. Costs one tiny reply."""
+    started = time.monotonic()
+    headers = {"Authorization": f"Bearer {BRAIN_API_KEY}"}
+    if VERCEL_BYPASS:
+        headers["x-vercel-protection-bypass"] = VERCEL_BYPASS
+    body = {
+        "model": f"persona:{slug}:voice",
+        # A real question, so the knowledge search is woken too.
+        "messages": [{"role": "user", "content": "What stories can you tell me?"}],
+        "max_tokens": 16,
+    }
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as http:
+            async with http.post(f"{BRAIN_BASE_URL}/chat/completions", json=body, headers=headers) as res:
+                await res.read()
+                logger.info("brain warm-up: HTTP %d in %.2fs", res.status, time.monotonic() - started)
+    except Exception as e:
+        logger.warning("brain warm-up failed: %s", type(e).__name__)
 
 
 def _parse_meta(raw: str | None) -> dict:
@@ -138,12 +164,18 @@ async def entrypoint(ctx: JobContext) -> None:
 
     logger.info("call started: persona=%s room=%s", persona["slug"], ctx.room.name)
     # "multi" lets the speech recognizer work out the language of every sentence.
+    warm_up = asyncio.create_task(warm_brain(persona["slug"]))
     language = (persona["language"] or "en").split("-")[0]
     multilingual = language == "multi"
 
     session = AgentSession(
         vad=ctx.proc.userdata["vad"],
-        stt=elevenlabs.STT(model=STT_MODEL, language_code=NOT_GIVEN if multilingual else language),
+        stt=elevenlabs.STT(
+            model=STT_MODEL,
+            language_code=NOT_GIVEN if multilingual else language,
+            # Without this, Spanish after Bengali was once written in Bengali letters.
+            multilang_mode=True if multilingual and STT_MODEL == "scribe_v3_live" else NOT_GIVEN,
+        ),
         llm=openai.LLM(
             model=f"persona:{persona['slug']}:voice",
             base_url=BRAIN_BASE_URL,
@@ -179,6 +211,14 @@ async def entrypoint(ctx: JobContext) -> None:
             await ctx.delete_room()
         except Exception as e:  # room may already be gone
             logger.warning("delete_room failed: %s", e)
+
+    @session.on("conversation_item_added")
+    def _on_item(ev: ConversationItemAddedEvent) -> None:
+        # Seconds per stage, so a slow answer can be traced. Never log the words.
+        metrics = getattr(ev.item, "metrics", None) or {}
+        stages = {k: round(metrics[k], 2) for k in STAGES if isinstance(metrics.get(k), (int, float))}
+        if stages:
+            logger.info("timing %s: %s", ev.item.role, json.dumps(stages))
 
     @session.on("user_state_changed")
     def _on_user_state(ev: UserStateChangedEvent) -> None:
@@ -223,6 +263,10 @@ async def entrypoint(ctx: JobContext) -> None:
         finally:
             await conn.close()
 
+    async def stop_warm_up() -> None:
+        warm_up.cancel()
+
+    ctx.add_shutdown_callback(stop_warm_up)
     ctx.add_shutdown_callback(log_call)
 
     await session.start(

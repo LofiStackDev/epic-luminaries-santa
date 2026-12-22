@@ -73,17 +73,20 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 
 ## Open questions / risks
 
-- **Free ElevenLabs limits:** 10,000 credits a month and 2.5 h of realtime speech-to-text. The free plan does not list a commercial license, so a public launch needs a paid plan.
-- ElevenLabs now recommends `scribe_v3_live` over `scribe_v3_live`. We stay on v2 because the LiveKit plugin did not list v3 when checked.
+- **Free ElevenLabs limits:** 10,000 credits a month and 2.5 h of realtime speech-to-text. About 970 credits were left on 2026-12-23 (reset: 2027-01-22), and one short call used about 300 characters of speech, so expect only a few more calls before then. The free plan does not list a commercial license, so a public launch needs a paid plan.
+- Speech recognition runs with `multilang_mode` on for multilingual personas. In one live call, Spanish spoken after Bengali was written in Bengali letters, and Santa answered in Bengali. It did not happen again in later recognizer tests with the mode off or on, so the fix is not proven.
 - LiveKit Agents on native Windows is not officially documented, but the worker ran every test call here. If it misbehaves, use WSL or Docker.
-- **Voice latency:** answers usually start 3.3 to 4 s after the caller stops; two of the eight answers in scripted calls took about 6 s. Roughly: transcript 0.9 s, retrieval 0.6 to 0.9 s, first LLM token 0.7 to 1.3 s (outliers of 1.8 and 3.3 s from OpenAI), then speech. Measured from this PC. `live_call.py` fails its 4 s answer check when an outlier hits.
+- **Voice latency (hosted worker, 2026-12-23):** a normal answer starts about 3 to 3.5 s after the caller stops: 0.9 s to notice the end of speech and finish the transcript, 1.2 to 1.7 s until the brain's first word (search about 0.3 s, OpenAI about 0.7 to 1.2 s), 0.3 to 0.6 s to finish the first sentence, 0.15 s for the voice.
+  - The slow first answers (up to 7 s) are best explained by a sleeping site and database plus an uncached prompt. The worker now sends one tiny question to the brain while the greeting plays; that took 3.1 to 3.5 s in two calls. First answers were then 3.5 s and 3.4 s. The 7 s case itself was not reproduced, so this is likely, not proven.
+  - OpenAI sometimes takes 2 s or more by itself, so an occasional answer can still pass 4 s. Fast mode (double price) was no faster in 12 paired requests.
+  - Each call logs seconds per stage, without the words: look for `timing` and `brain warm-up` in `lk agent logs`.
 - After a worker is killed rather than stopped with Ctrl-C, LiveKit may keep sending it calls for a short while, so the next greeting can take about 17 s.
 - **Prompt cache:** an identical repeated request hit the cache (2147 of 2150 tokens). OpenAI needs at least 1,024 tokens to cache, and the fixed prefix is a little under that (about 930 tokens), so follow-up turns in a chat got 0 cached tokens (seen in the browser test). Cost effect today is about $0.0001 per message.
 - The reference repo has no license file. Its artwork, clips and code are reused here on the assumption that Epic Luminaries owns it; confirm before a public launch.
 - Vercel: the build copies persona media from `content/`, which sits outside `web/`. Keep "Include source files outside of the Root Directory" on.
 - **Going public:** the Vercel login is what protects the OpenAI, ElevenLabs and LiveKit credit. The rate limits on chat and voice tokens are in memory and per server instance. Add shared limits before removing the login.
-- Chrome timed out several times on the main Vercel address on 2026-12-22 while command-line requests worked. It opened normally later; no cause found.
+- **Site unreachable at times from this PC:** on 2026-12-23 two of the addresses that DNS gives for the Vercel site (64.29.17.131 and 216.198.79.131) did not answer from this network, while others did. When DNS hands those out, the site does not load here. This probably also explains the Chrome timeouts on 2026-12-22. Cause not found.
 
 ## Next
 
-1. Find out why spoken answers are slow (target 4 s). Live call on 2026-12-23 with the "Santa v1" voice: greeting 3.5 s, answers 7.0 s (Bengali) and 4.9 s (Spanish), interruption 0.75 s. The voice itself starts in about 0.4 s, so the delay is mostly elsewhere.
+1. Watch the `timing` lines over the next real calls to confirm that first answers stay under 4 s. If not, the next step is starting the reply early (`VOICE_PREEMPTIVE_GENERATION=1`), which bills extra LLM calls.
