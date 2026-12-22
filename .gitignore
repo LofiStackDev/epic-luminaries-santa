@@ -16,3 +16,7 @@ film-src/*.txt
 film-src/esr-rest
 film-src/*.png
 v3-src
+film-src/seg
+film-src/gem
+film-src/plan
+film-src/*.jpg
