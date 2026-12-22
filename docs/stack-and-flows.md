@@ -96,7 +96,7 @@ the request fails with an error.
 | Database | Neon, Singapore, free plan | Docker, `pgvector/pgvector:pg17`, port 54329 |
 | Voice agents | ElevenLabs | The same agents; they always use the online brain |
 
-The site address is https://epic-luminaries-three.vercel.app. The earlier voice worker on LiveKit
+The site address is https://epic-luminaries-santa.vercel.app. The earlier voice worker on LiveKit
 Cloud was deleted on 23 December 2026.
 
 ### The API
@@ -122,6 +122,7 @@ Cloud was deleted on 23 December 2026.
 | `web/src/app/chat/[slug]/useCall.ts`, `useChat.ts` | The call and the chat without any look; every theme uses them |
 | `web/src/themes/` | Page designs that personas can share, such as the Christmas one |
 | `web/src/lib/voice/` | Call limits, call tickets, call summaries |
+| `web/src/lib/sheet.ts` | The copy to the Google Sheet |
 | `web/scripts/` | Database setup, loading personas, setting a voice, creating the voice agents |
 | `agent/agent.py` | The earlier LiveKit voice worker, not in use |
 
@@ -252,7 +253,7 @@ sequenceDiagram
   and told to leave out names, ages, addresses, schools and other personal details. The address is checked for
   its form only; nobody confirms that it exists. The character never sees it.
 - **A copy goes to a Google Sheet**, if one is connected: one row per call, sent to a small script inside the sheet.
-  A failed copy is sent again with the next call. Changes in the sheet are not read back.
+  Wishlist signups go there too, in a tab of their own. A failed copy is sent again with the next call or signup. Changes in the sheet are not read back.
 - **Silence** for 30 seconds ends the call. Nothing is billed while the popup is open.
 - **Typing during a call** works too; the persona answers aloud.
 - **Privacy.** Callers may be children, so ElevenLabs is set to keep no recording and no transcript.
@@ -321,7 +322,7 @@ A push to GitHub does not update the online personas or the voice agents.
 
 | What changed | What to do | What happens |
 |---|---|---|
-| Web app or brain | Push to `master` | Vercel builds and publishes it, and copies persona pictures and clips |
+| Web app or brain | Push to `main` | Vercel builds and publishes it, and copies persona pictures and clips |
 | A persona | Run ingest against the online database, then push | The row and passages change at once; the pictures arrive with the build |
 | Database tables | Run migrate against the online database first | Safe to repeat |
 | A voice, greeting, language or call limit | Run voice-agents against the online database | The persona's ElevenLabs agent is updated at once |
@@ -394,6 +395,8 @@ erDiagram
     text email PK "one per address"
     text feature "what they would use first"
     text source "persona that sent them"
+    timestamptz updated_at
+    timestamptz sheet_synced_at "last copy to the Google Sheet"
     timestamptz created_at
   }
   conversation_summaries {
@@ -442,7 +445,7 @@ The text figure was measured on 22 December 2026. The call figures are ElevenLab
 - **Stored summaries.** Summaries of long chats stay in the database with no expiry date. The model is told to
   leave out personal details, but nothing deletes old rows.
 - **Wishlist claims.** The page says 45 luminaries, 7 languages, encrypted memorials and more. That text came with the
-  design and was not checked against the product. Signups are only in the database, not in the Google Sheet.
+  design and was not checked against the product.
 - **Spending cap.** The voice agent has no daily limit of its own (ElevenLabs' default is 100,000 calls a day), and
   up to 18 calls at once are accepted at double price.
 - **Answer time.** Three answers in one test call began 2.9 to 3.6 seconds after the caller stopped. That is a small

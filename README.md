@@ -129,7 +129,7 @@ SELECT created_at, email, summary FROM call_extensions ORDER BY created_at DESC;
 ## Copy emails to a Google Sheet
 
 Optional. Each address and call summary is copied to a Google Sheet a few seconds after it is saved, one row per
-call. If the sheet can't be reached, the rows go with the next call. It is one way: changes or deletions in the
+call, and so is each wishlist signup. If the sheet can't be reached, the rows go with the next call. It is one way: changes or deletions in the
 sheet don't reach the database, and a row deleted from the database stays in the sheet.
 
 1. In the sheet, set **Share > General access** to **Restricted**. The rows hold personal data.
@@ -149,7 +149,11 @@ sheet don't reach the database, and a row deleted from the database stays in the
    vercel env run -e production -- npm --prefix web run sheet-sync
    ```
 
-The rows go to a tab called "Call emails". You can move its columns and add your own, but keep the headings.
+The rows go to two tabs, "Call emails" and "Wishlist", each made with its first row. You can move their columns and
+add your own, but keep the headings.
+
+**When `Code.gs` changes**, replace the script in the sheet too, then use **Deploy > Manage deployments > Edit** and
+pick **New version**. That keeps the same URL. Until then, new kinds of rows wait in the database.
 
 ## The wishlist page
 
@@ -159,7 +163,8 @@ After a call, Santa's page moves on to `/wishlist`, where visitors can leave an 
 SELECT created_at, email, feature, source FROM wishlist_signups ORDER BY created_at DESC;
 ```
 
-The buttons to the main site use the address in `web/src/lib/site.ts`. Signups are not copied to the Google Sheet.
+The buttons to the main site use the address in `web/src/lib/site.ts`. With a Google Sheet connected (section above),
+each signup is also copied there.
 
 ## Add a persona
 
@@ -239,8 +244,8 @@ All of them are listed in [web/.env.example](web/.env.example).
 
 ## The Vercel site
 
-https://epic-luminaries-three.vercel.app (every link needs a login to the Vercel team). The repo is
-connected, so a push to `master` deploys. The root folder is `web`, and functions and the Neon database are
+https://epic-luminaries-santa.vercel.app (every link needs a login to the Vercel team). The repo is
+connected, so a push to `main` deploys. The root folder is `web`, and functions and the Neon database are
 in Singapore.
 
 New or changed personas also have to go into the online database. From the repo root, with the folder
@@ -255,6 +260,13 @@ Vercel.
 
 Then push, so the site gets the persona's pictures and clips. After a schema change, run the same command
 with `migrate` first. After a change to a persona's voice, greeting or language, run it with `voice-agents` too.
+
+### Moving to another Vercel project
+
+`npm run vercel-settings` copies the settings to a new project; how to run it is at the top of
+`web/scripts/vercel-settings.ts`. In the new project, set the root folder to `web`. The Neon database was created
+through the first project (`epic-luminaries`, team Breach) and is still used, so don't delete that project before
+the database has been moved.
 
 ### The old voice worker
 

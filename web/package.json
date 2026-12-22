@@ -15,6 +15,7 @@
     "voice-agents": "tsx scripts/voice-agents.ts",
     "sheet-connect": "tsx scripts/sheet-connect.ts",
     "sheet-sync": "tsx scripts/sheet-sync.ts",
+    "vercel-settings": "tsx scripts/vercel-settings.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -48,6 +48,9 @@ CREATE TABLE IF NOT EXISTS wishlist_signups (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE wishlist_signups ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE wishlist_signups ADD COLUMN IF NOT EXISTS sheet_synced_at timestamptz;
+
 -- ONE shared chunk table and ONE shared vector index for every persona,
 -- always filtered by persona_id. Never a table or collection per persona.
 CREATE TABLE IF NOT EXISTS knowledge_chunks (

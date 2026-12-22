@@ -1,8 +1,10 @@
 // POST /api/wishlist  { email, feature, consent: true, source, website }
 // Saves a wishlist signup. The answer is the same for an address that is already
 // on the list, so nobody can use this to find out who signed up.
+import { after } from "next/server";
 import { rateLimited } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { syncSheetQuietly } from "@/lib/sheet";
 import { EMAIL_RE } from "@/lib/voice/limits";
 
 const FEATURES = ["talk", "books", "memorial", "all"];
@@ -23,12 +25,14 @@ export async function POST(req: Request) {
   try {
     await db().query(
       `INSERT INTO wishlist_signups (email, feature, source) VALUES ($1,$2,$3)
-       ON CONFLICT (email) DO UPDATE SET feature = COALESCE(EXCLUDED.feature, wishlist_signups.feature)`,
+       ON CONFLICT (email) DO UPDATE SET feature = EXCLUDED.feature, updated_at = now()
+         WHERE EXCLUDED.feature IS NOT NULL AND EXCLUDED.feature IS DISTINCT FROM wishlist_signups.feature`,
       [email, feature, source],
     );
   } catch (e) {
     console.error("[wishlist] not saved:", (e as Error).message);
     return fail(503, "Sorry, we couldn't save that just now. Please try again in a moment.");
   }
+  after(syncSheetQuietly);
   return Response.json({ ok: true }, { status: 201 });
 }

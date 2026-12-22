@@ -10,7 +10,7 @@ import { execSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { postToSheet } from "../src/lib/voice/sheet";
+import { postToSheet } from "../src/lib/sheet";
 
 const ROOT = join(__dirname, "..", "..");
 const ENV = join(ROOT, "web", ".env.local");
@@ -31,8 +31,8 @@ async function main() {
     throw new Error("That is not a web app URL. It starts with https://script.google.com/macros/s/ and ends in /exec.");
   }
 
-  const { sheet } = await postToSheet(url, []);
-  if (!sheet) throw new Error("The script answered, but not like ours. Paste the latest Code.gs and deploy again.");
+  const { sheet, wishlist } = await postToSheet(url, { rows: [], wishlist: [] });
+  if (!sheet || wishlist === undefined) throw new Error("The script answered, but not like ours. Paste the latest Code.gs and deploy again.");
   if (await isPublic(sheet)) {
     throw new Error("Not connected: anyone with the link can open this sheet. Set Share > General access to Restricted, then run this again.");
   }

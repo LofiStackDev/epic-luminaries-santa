@@ -12,7 +12,7 @@ import { runBrain } from "@/lib/brain/brain";
 import { db } from "@/lib/db";
 import { getPersona } from "@/lib/personas";
 import { CALL_SECONDS, EMAIL_RE } from "@/lib/voice/limits";
-import { syncSheetQuietly } from "@/lib/voice/sheet";
+import { syncSheetQuietly } from "@/lib/sheet";
 import { saveCallSummary } from "@/lib/voice/summary";
 import { makeTicket, readTicket } from "@/lib/voice/ticket";
 

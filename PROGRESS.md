@@ -32,6 +32,14 @@ npm run dev                          # http://localhost:3000/chat/santa
 
 Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk-preview.ts santa` (from `web/`). Live brain check, with the dev server running: `npx tsx scripts/dev/brain-live.ts` (about $0.002).
 
+## Moved to the Lofistack accounts (2026-12-23, at the user's request)
+
+- **Repo:** https://github.com/LofiStackDev/epic-luminaries-santa, branch `main`. It is public. The history was searched
+  for keys and private addresses first. The standalone design by EsamAhmed1 that was there stays on branch `design-v3`.
+- **Site:** https://epic-luminaries-santa.vercel.app, Vercel project `lofistacks-projects/epic-luminaries-santa`, behind
+  Vercel login.
+- **Still on the first Vercel project** (`epic-luminaries`, team Breach): the Neon database. Don't delete that project.
+
 ## New UI: forest film and wishlist page (2026-12-23, at the user's request)
 
 - **Source:** version 3 of https://github.com/EsamAhmed1/epic-luminaries-santa, ported to React. The brain, calls,
@@ -130,6 +138,12 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
   `=`, `+`, `-` or `@` is stored as plain text, so a caller can't put a formula in the sheet.
   - Tested locally with the real script on a stand-in sheet: new row, updated summary, sheet down and caught up later,
     moved columns, a formula as the address. The real sheet took the first copy from the online database.
+
+- **Wishlist signups in the Google Sheet (2026-12-23, at the user's request).** Same script and address, new tab
+  "Wishlist", one row per address. The script in the sheet has to be replaced with the new `Code.gs` and deployed as a
+  new version. Until then it refuses the signups, so they wait in the database and go with the next one.
+  - Tested locally with the real script on a stand-in sheet: old script, older signup caught up, repeat, changed choice,
+    a formula as the address, a renamed column (call emails still arrive), sheet down. Not yet sent to the real sheet.
 
 ## Open questions / risks
 

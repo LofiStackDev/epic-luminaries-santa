@@ -8,7 +8,7 @@ import { rateLimited } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getPersona } from "@/lib/personas";
 import { CALL_SECONDS, USD_PER_MINUTE } from "@/lib/voice/limits";
-import { syncSheetQuietly } from "@/lib/voice/sheet";
+import { syncSheetQuietly } from "@/lib/sheet";
 import { saveCallSummary } from "@/lib/voice/summary";
 import { readTicket } from "@/lib/voice/ticket";
 
