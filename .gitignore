@@ -4,3 +4,6 @@ data
 .vercel
 .env*
 .qa
+
+.vercel
+.env*
