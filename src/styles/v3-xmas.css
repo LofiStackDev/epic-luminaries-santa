@@ -487,7 +487,13 @@
     gap: 4px;
     border-radius: 18px;
   }
+  :root[data-v='3'] .holo-picker li {
+    min-width: 0;
+  }
+  /* each chip fills its half, so the space is the same on the left and right */
   :root[data-v='3'] .holo-picker button {
+    width: 100%;
+    min-width: 0;
     padding: 4px 10px 4px 4px;
     font-size: 0.8rem;
   }
