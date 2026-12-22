@@ -332,3 +332,18 @@
     margin-top: 14px;
   }
 }
+
+/* the handwriting font leans past its box: give each title line room so the last letter isn't cut */
+[data-v='3'] .intro-title .line {
+  padding-right: 0.22em;
+  margin-right: -0.22em;
+}
+/* the intro sits in the middle of the screen, not at the bottom */
+@media (min-width: 721px) {
+  [data-v='3'] .intro {
+    min-height: 100svh;
+    align-content: center;
+    padding-top: 110px;
+    padding-bottom: 60px;
+  }
+}
