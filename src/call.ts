@@ -1,0 +1,442 @@
+import './styles/base.css'
+import './styles/call.css'
+import { gsap } from 'gsap'
+import { GL, THEME, deviceTier, prefersReducedMotion } from './theme'
+import { createOrb, type Orb, type OrbMode } from './scenes/orb'
+import { TEXT, scriptedReply, type Lang } from './lib/script'
+import type { HouseScene } from './scenes/house'
+
+/* Talk to Santa: knock on the cottage door, a one-minute voice + text call, then off to the wishlist. */
+
+declare global {
+  interface Window {
+    SANTA_CONFIG?: { endpoint?: string }
+    Jingle?: { stop(): void; setEnabled(on: boolean): void; playing: boolean }
+    webkitSpeechRecognition?: new () => SpeechRecognitionLike
+    SpeechRecognition?: new () => SpeechRecognitionLike
+  }
+}
+type SpeechRecognitionLike = {
+  lang: string
+  interimResults: boolean
+  continuous: boolean
+  maxAlternatives: number
+  start(): void
+  stop(): void
+  onresult: ((e: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null
+  onerror: ((e: { error: string }) => void) | null
+  onend: (() => void) | null
+}
+
+const CALL_SECONDS = 60
+const API_TIMEOUT_MS = 15000
+const ENDPOINT = window.SANTA_CONFIG?.endpoint || ''
+const q = new URLSearchParams(location.search)
+const themeParam = q.get('theme') ? `&theme=${encodeURIComponent(q.get('theme')!)}` : ''
+const NEXT_URL = `wishlist.html?from=santa${themeParam}`
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
+const body = document.body
+const still = prefersReducedMotion()
+const tier = deviceTier()
+
+const loader = $('loader'), pctEl = $('pct'), loaderActions = $('loader-actions')
+const intro = $('intro'), call = $('call'), farewell = $('farewell')
+const chip = $('state-chip'), timerEl = $('timer'), ring = $('ring')
+const capSanta = $('cap-santa'), capYou = $('cap-you'), voiceNote = $('voice-note')
+const micBtn = $<HTMLButtonElement>('mic'), micLabel = $('mic-label')
+const typeForm = $<HTMLFormElement>('type-form'), typeInput = $<HTMLInputElement>('type-input')
+const nameInput = $<HTMLInputElement>('first-name'), langSelect = $<HTMLSelectElement>('lang'), nameHint = $('name-hint')
+$<HTMLAnchorElement>('go-now').href = NEXT_URL
+
+/* ---------- the cottage ---------- */
+let house: HouseScene | null = null
+let sceneProgress = 0
+const houseCanvas = $<HTMLCanvasElement>('house')
+const houseReady = import('./scenes/house')
+  .then(({ createHouseScene }) => {
+    house = createHouseScene(houseCanvas, {
+      palette: GL,
+      tier,
+      reducedMotion: still,
+      onProgress: (p) => (sceneProgress = Math.max(sceneProgress, p)),
+    })
+  })
+  .catch((err) => {
+    console.warn('Cottage scene unavailable, using the painted fallback.', err)
+    body.classList.add('no-webgl')
+  })
+  .finally(() => (sceneProgress = 1))
+
+window.addEventListener(
+  'pointermove',
+  (e) => house?.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1),
+  { passive: true },
+)
+
+/* ---------- loader ---------- */
+{
+  const started = performance.now()
+  let shown = 0
+  let fontsDone = false
+  document.fonts.ready.then(() => (fontsDone = true))
+  let last = started
+  const step = () => {
+    const now = performance.now()
+    const dt = Math.min(0.5, (now - last) / 1000)
+    last = now
+    const minTime = Math.min(1, (now - started) / 1400)
+    const real = (sceneProgress * 0.85 + (fontsDone ? 0.15 : 0)) * 100
+    const target = Math.min(real, minTime * 100)
+    shown += (target - shown) * (1 - Math.exp(-dt * 7)) // time-based, so a throttled tab still finishes
+    if (target >= 99.5 && shown > 98.5) shown = 100
+    pctEl.textContent = String(Math.round(shown))
+    if (shown < 100) requestAnimationFrame(step)
+    else {
+      loader.classList.add('is-ready')
+      loaderActions.hidden = false
+      gsap.from(loaderActions.children, { y: 14, autoAlpha: 0, stagger: 0.08, duration: 0.6, ease: 'power3.out' })
+      $<HTMLButtonElement>('enter-sound').focus({ preventScroll: true })
+    }
+  }
+  requestAnimationFrame(step)
+}
+
+function enterSite(withSound: boolean) {
+  window.Jingle?.setEnabled(withSound)
+  body.dataset.phase = 'intro'
+  const tl = gsap.timeline()
+  tl.to(loader, { autoAlpha: 0, duration: still ? 0.2 : 0.9, ease: 'power2.inOut', onComplete: () => loader.remove() })
+  if (!still) {
+    tl.from('.topbar', { y: -16, autoAlpha: 0, duration: 0.7, ease: 'power3.out' }, '-=0.35')
+    tl.from('.intro .status', { y: 12, autoAlpha: 0, duration: 0.6, ease: 'power3.out' }, '<0.05')
+    tl.from('.intro-title .line > *', { yPercent: 110, duration: 1, stagger: 0.12, ease: 'expo.out' }, '<0.05')
+    tl.from('.intro .lede, .call-form, .intro .fine', { y: 18, autoAlpha: 0, duration: 0.7, stagger: 0.08, ease: 'power3.out' }, '<0.35')
+  }
+  tl.add(() => nameInput.focus({ preventScroll: true }))
+}
+$('enter-sound').addEventListener('click', () => enterSite(true))
+$('enter-quiet').addEventListener('click', () => enterSite(false))
+
+/* ---------- Santa's orb ---------- */
+let orb: Orb | null = null
+const orbHost = $('orb')
+function setState(s: OrbMode) {
+  orb?.setMode(s)
+  call.dataset.live = s
+  chip.textContent = t.states[s] || s
+}
+
+/* ---------- speech out ---------- */
+let name = 'friend'
+let lang: Lang = 'en'
+let t = TEXT.en
+let history: { role: 'user' | 'assistant'; content: string }[] = []
+let endAt = 0
+let tick = 0
+let ended = false
+let pending: AbortController | null = null
+let lastInputWasVoice = false
+let speakToken = 0
+
+const synth = 'speechSynthesis' in window ? window.speechSynthesis : null
+let voices: SpeechSynthesisVoice[] = []
+const loadVoices = () => (voices = synth ? synth.getVoices() : [])
+if (synth) {
+  loadVoices()
+  synth.addEventListener?.('voiceschanged', loadVoices)
+}
+function pickVoice() {
+  if (!voices.length) loadVoices()
+  if (lang === 'bn') return voices.find((v) => /^bn/i.test(v.lang)) || null
+  const en = voices.filter((v) => /^en/i.test(v.lang))
+  const prefs = [/Google UK English Male/i, /Daniel/i, /George/i, /Ryan|Guy|Christopher|Davis|Andrew|Brian/i, /David|Mark|James|Alex/i, /male/i]
+  for (const p of prefs) {
+    const v = en.find((x) => p.test(x.name) && !/female/i.test(x.name))
+    if (v) return v
+  }
+  return en[0] || null
+}
+
+function showNote(msg: string) {
+  if (!msg) return
+  voiceNote.textContent = msg
+  voiceNote.hidden = false
+}
+
+function speak(text: string): Promise<boolean> {
+  const token = ++speakToken
+  return new Promise((resolve) => {
+    const words = text.split(/\s+/).length
+    const guess = Math.max(2500, words * 420)
+    let done = false
+    let pulses = 0
+    const finish = () => {
+      if (done) return
+      done = true
+      clearTimeout(guard)
+      clearInterval(pulses)
+      resolve(token === speakToken)
+    }
+    const guard = window.setTimeout(finish, guess + 6000)
+    const voice = synth && pickVoice()
+    if (!voice) {
+      // No voice for this language: show the words, let the orb speak at a natural pace.
+      if (lang === 'bn' && t.noVoiceOut) showNote(t.noVoiceOut)
+      pulses = window.setInterval(() => orb?.pulse(0.5), 260)
+      window.setTimeout(finish, guess)
+      return
+    }
+    synth!.cancel()
+    const u = new SpeechSynthesisUtterance(text)
+    u.voice = voice
+    u.lang = voice.lang
+    u.pitch = lang === 'en' ? 0.8 : 0.95
+    u.rate = lang === 'en' ? 0.95 : 0.9
+    let sawBoundary = false
+    u.onstart = () => {
+      // Some voices never send word boundaries: keep the orb talking anyway.
+      pulses = window.setInterval(() => !sawBoundary && token === speakToken && orb?.pulse(0.45), 240)
+    }
+    u.onboundary = (e) => {
+      if (token !== speakToken || e.name === 'sentence') return
+      sawBoundary = true
+      orb?.pulse(0.6)
+    }
+    u.onend = finish
+    u.onerror = finish
+    synth!.speak(u)
+  })
+}
+
+async function santaSays(text: string) {
+  capSanta.textContent = text
+  capSanta.classList.toggle('bn', lang === 'bn')
+  if (!still) gsap.fromTo(capSanta, { y: 8, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.5, ease: 'power3.out' })
+  setState('speaking')
+  const stillCurrent = await speak(text)
+  if (ended || !stillCurrent) return
+  setState('idle')
+  if (lastInputWasVoice && recognition && secondsLeft() > 4) startListening()
+}
+
+/* ---------- speech in ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition
+let recognition: SpeechRecognitionLike | null = null
+let listening = false
+let heard = ''
+if (SR) {
+  recognition = new SR()
+  recognition.interimResults = true
+  recognition.continuous = false
+  recognition.maxAlternatives = 1
+  recognition.onresult = (e) => {
+    let interim = ''
+    let final = ''
+    for (const r of Array.from(e.results)) r.isFinal ? (final += r[0].transcript) : (interim += r[0].transcript)
+    heard = (final || interim).trim()
+    capYou.textContent = heard
+    capYou.classList.toggle('interim', !final)
+    orb?.setInput(0.35)
+  }
+  recognition.onerror = (e) => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      showNote(t.micBlocked)
+      lastInputWasVoice = false
+    }
+  }
+  recognition.onend = () => {
+    const text = heard
+    heard = ''
+    setListening(false)
+    orb?.setInput(0)
+    if (ended) return
+    if (text) send(text, true)
+    else if (call.dataset.live === 'listening') setState('idle')
+  }
+}
+function setListening(on: boolean) {
+  listening = on
+  micBtn.setAttribute('aria-pressed', String(on))
+  micLabel.textContent = on ? t.stop : t.tap
+}
+function startListening() {
+  if (!recognition || listening || ended) return
+  synth?.cancel()
+  speakToken++
+  heard = ''
+  capYou.textContent = ''
+  recognition.lang = lang === 'bn' ? 'bn-BD' : 'en-US'
+  try {
+    recognition.start()
+    setListening(true)
+    setState('listening')
+  } catch {
+    /* already started */
+  }
+}
+function stopListening() {
+  if (recognition && listening) recognition.stop()
+}
+
+/* ---------- conversation ---------- */
+async function send(raw: string, viaVoice: boolean) {
+  const text = raw.trim().slice(0, 200)
+  if (!text || ended) return
+  lastInputWasVoice = viaVoice
+  capYou.textContent = text
+  capYou.classList.remove('interim')
+  history.push({ role: 'user', content: text })
+  setState('thinking')
+  synth?.cancel()
+  speakToken++
+  pending?.abort()
+  const ctl = (pending = new AbortController())
+  const timeout = setTimeout(() => ctl.abort(), API_TIMEOUT_MS)
+  let reply = ''
+  try {
+    const payload = { action: 'santa', name, lang, messages: history }
+    const res = ENDPOINT
+      ? await fetch(ENDPOINT, {
+          method: 'POST',
+          headers: { 'content-type': 'text/plain;charset=utf-8' }, // simple request: no CORS preflight
+          body: JSON.stringify(payload),
+          signal: ctl.signal,
+        })
+      : await fetch('/api/santa', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: ctl.signal,
+        })
+    if (res.ok) reply = ((await res.json()) as { reply?: string }).reply || ''
+  } catch {
+    /* fall back below */
+  }
+  clearTimeout(timeout)
+  if (ended || ctl !== pending) return
+  pending = null
+  if (!reply) reply = scriptedReply(text, lang)
+  history.push({ role: 'assistant', content: reply })
+  santaSays(reply)
+}
+
+/* ---------- timer ---------- */
+const secondsLeft = () => Math.max(0, (endAt - Date.now()) / 1000)
+function renderTimer() {
+  const left = secondsLeft()
+  const s = Math.ceil(left)
+  timerEl.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+  ring.style.strokeDashoffset = String(100 - (left / CALL_SECONDS) * 100)
+  call.classList.toggle('low', left <= 10)
+  if (left <= 0) endCall()
+}
+
+/* ---------- call lifecycle ---------- */
+async function startCall(n: string, l: Lang) {
+  name = n
+  lang = l
+  t = TEXT[l]
+  document.documentElement.lang = l === 'bn' ? 'bn' : 'en'
+  try {
+    sessionStorage.setItem('santa_name', name)
+    sessionStorage.setItem('santa_lang', lang)
+  } catch {
+    /* private mode */
+  }
+  // Unlock speech on this user gesture (mobile browsers need it).
+  if (synth) {
+    const u = new SpeechSynthesisUtterance('')
+    u.volume = 0
+    synth.speak(u)
+  }
+  window.Jingle?.stop()
+  body.dataset.phase = 'entering'
+  micLabel.textContent = t.tap
+  typeInput.placeholder = l === 'bn' ? 'অথবা সান্তাকে লিখুন' : 'Or type to Santa'
+  if (l === 'bn') $('end').textContent = 'কল শেষ করুন'
+  if (!recognition) {
+    micBtn.disabled = true
+    showNote(t.noVoiceIn)
+  }
+
+  // Walk up to the door and step inside while the line connects.
+  gsap.to(intro, { autoAlpha: 0, y: still ? 0 : -20, duration: 0.6, ease: 'power2.in', onComplete: () => (intro.hidden = true) })
+  await houseReady
+  await Promise.all([house?.enter() ?? Promise.resolve(), new Promise((r) => setTimeout(r, 650))])
+
+  call.hidden = false
+  body.dataset.phase = 'call'
+  orb = createOrb(orbHost, { palette: GL, tier, reducedMotion: still })
+  setState('connecting')
+  if (!still) {
+    gsap.from('.orb-stage', { scale: 0.6, autoAlpha: 0, duration: 1.2, ease: 'expo.out' })
+    gsap.from('.call-head, .controls', { y: 16, autoAlpha: 0, duration: 0.7, stagger: 0.1, delay: 0.25, ease: 'power3.out' })
+  }
+  endAt = Date.now() + CALL_SECONDS * 1000
+  tick = window.setInterval(renderTimer, 250)
+  renderTimer()
+  const greet = t.greet(name)
+  history = [{ role: 'assistant', content: greet }]
+  lastInputWasVoice = !!recognition // invite a spoken answer after the greeting
+  setTimeout(() => santaSays(greet), 700)
+}
+
+async function endCall() {
+  if (ended) return
+  ended = true
+  clearInterval(tick)
+  pending?.abort()
+  stopListening()
+  synth?.cancel()
+  micBtn.disabled = true
+  typeInput.disabled = true
+  const bye = t.bye(name)
+  capSanta.textContent = bye
+  capYou.textContent = ''
+  setState('speaking')
+  const speech = speak(bye)
+  await Promise.race([speech, new Promise((r) => setTimeout(r, 11000))])
+
+  // Step back out into the snow while the sleigh takes off.
+  body.dataset.phase = 'leaving'
+  await new Promise<void>((r) => gsap.to(call, { autoAlpha: 0, duration: 0.6, ease: 'power2.in', onComplete: r }))
+  orb?.dispose()
+  orb = null
+  const leaving = house?.leave() ?? Promise.resolve()
+  farewell.hidden = false
+  if (!still) gsap.from(farewell.children, { y: 18, autoAlpha: 0, stagger: 0.1, duration: 0.8, ease: 'power3.out', delay: 0.4 })
+  const bar = $('farewell-bar')
+  const ms = 3000
+  bar.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: ms, fill: 'forwards', easing: 'linear' })
+  await Promise.all([leaving, new Promise((r) => setTimeout(r, ms))])
+  location.assign(NEXT_URL)
+}
+
+/* ---------- events ---------- */
+$('call-form').addEventListener('submit', (e) => {
+  e.preventDefault()
+  const raw = nameInput.value.replace(/[^\p{L}\p{M} '-]/gu, '').trim().slice(0, 30)
+  if (!raw) {
+    nameHint.textContent = langSelect.value === 'bn' ? 'আপনার নাম লিখুন, সান্তা আপনাকে নাম ধরে ডাকবেন।' : 'Tell Santa your first name so he can greet you.'
+    nameInput.focus()
+    if (!still) gsap.fromTo('.call-form', { x: -6 }, { x: 0, duration: 0.5, ease: 'elastic.out(1, 0.3)' })
+    return
+  }
+  nameHint.textContent = ''
+  const first = raw.split(/\s+/)[0]
+  startCall(first.charAt(0).toUpperCase() + first.slice(1), langSelect.value === 'bn' ? 'bn' : 'en')
+})
+micBtn.addEventListener('click', () => (listening ? stopListening() : startListening()))
+typeForm.addEventListener('submit', (e) => {
+  e.preventDefault()
+  const v = typeInput.value
+  typeInput.value = ''
+  heard = ''
+  stopListening()
+  send(v, false)
+})
+$('end').addEventListener('click', endCall)
+
+document.addEventListener('visibilitychange', () => house?.setActive(!document.hidden))
+body.dataset.theme = THEME

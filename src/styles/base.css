@@ -1,0 +1,397 @@
+/*
+ * Two art directions, one set of components.
+ * Storybook: an ink-drawn Christmas on deep pine, cream paper, a red wax seal.
+ * Gilded:    Epic Luminaries' gold leaf on midnight, one Christmas red.
+ */
+:root,
+:root[data-theme='gilded'] {
+  --bg: #05050a;
+  --bg-2: #0b0a10;
+  --bg-3: #12111a;
+  --ink: #f5f0e6;
+  --ink-2: #cfc6b4;
+  --muted: #a1977f;
+  --line: rgba(212, 168, 75, 0.2);
+  --line-strong: rgba(212, 168, 75, 0.42);
+  --gold: #d4a84b;
+  --gold-hi: #f0d48a;
+  --gold-deep: #8a6a22;
+  --accent: #c62f36;
+  --accent-hi: #e0484f;
+  --glow: #ffcf7a;
+  --panel: linear-gradient(160deg, rgba(212, 168, 75, 0.09), rgba(212, 168, 75, 0.02) 55%, rgba(18, 17, 26, 0.6));
+  --panel-solid: #0e0d14;
+  --paper: #0f0e15;
+  --paper-ink: #f5f0e6;
+  --paper-muted: #a1977f;
+  --paper-line: rgba(212, 168, 75, 0.28);
+  --btn-ink: #1a1206;
+  --btn-bg: linear-gradient(180deg, #f3d88f, #d4a84b 55%, #b58a35);
+  --shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8);
+
+  --f-display: 'Instrument Serif', 'Times New Roman', serif;
+  --f-display-weight: 400;
+  --f-emph: 'Instrument Serif', 'Times New Roman', serif;
+  --f-body: 'Space Grotesk', 'Hind Siliguri', 'Segoe UI', system-ui, sans-serif;
+  --f-name: 'Cinzel', 'Times New Roman', serif;
+  --f-hand: 'Instrument Serif', 'Times New Roman', serif;
+  --f-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  --display-track: -0.02em;
+  color-scheme: dark;
+}
+
+:root[data-theme='storybook'] {
+  --bg: #8a0d1b;
+  --bg-2: #a3111f;
+  --bg-3: #b8152a;
+  --ink: #fff8ee;
+  --ink-2: #ffe4da;
+  --muted: #f2bdb3;
+  --line: rgba(255, 241, 223, 0.2);
+  --line-strong: rgba(255, 241, 223, 0.42);
+  --gold: #f2c14e;
+  --gold-hi: #ffd98a;
+  --gold-deep: #a8822c;
+  --accent: #c8102e;
+  --accent-hi: #ff5a66;
+  --glow: #ffd98a;
+  --panel: linear-gradient(170deg, #fffaf2, #f4eee6);
+  --panel-solid: #fbf7f1;
+  --paper: #fbf7f1;
+  --paper-ink: #2b1714;
+  --paper-muted: #7a5f59;
+  --paper-line: rgba(60, 26, 20, 0.16);
+  --btn-ink: #ffffff;
+  --btn-bg: linear-gradient(180deg, #23874f, #1d6b45 55%, #0b4d2d);
+  --shadow: 0 34px 80px -34px rgba(40, 0, 6, 0.75);
+
+  --f-display: 'Cormorant Garamond', 'Times New Roman', serif;
+  --f-display-weight: 500;
+  --f-emph: 'Cormorant Garamond', 'Times New Roman', serif;
+  --f-body: 'Manrope', 'Hind Siliguri', 'Segoe UI', system-ui, sans-serif;
+  --f-name: 'Cormorant Garamond', 'Times New Roman', serif;
+  --f-hand: 'Caveat', 'Segoe Print', cursive;
+  --f-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  --display-track: -0.015em;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.6 var(--f-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+img,
+svg,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+a {
+  color: inherit;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: var(--f-display-weight);
+  letter-spacing: var(--display-track);
+  text-wrap: balance;
+  line-height: 1.02;
+}
+p {
+  margin: 0;
+}
+em {
+  font-family: var(--f-emph);
+  font-style: italic;
+  color: var(--gold-hi);
+}
+:root[data-theme='storybook'] em {
+  color: var(--gold);
+}
+::selection {
+  background: var(--gold);
+  color: #120c02;
+}
+:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.sr {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.skip {
+  position: fixed;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--gold);
+  color: #120c02;
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip:focus {
+  top: 12px;
+}
+
+/* ---------- top bar ---------- */
+.topbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: calc(env(safe-area-inset-top, 0px) + 18px) clamp(16px, 4vw, 44px) 14px;
+  pointer-events: none;
+}
+.topbar > * {
+  pointer-events: auto;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line-strong), 0 0 24px -4px rgba(240, 200, 110, 0.6);
+}
+.brand-name {
+  font: 600 15px/1 var(--f-name);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+:root[data-theme='storybook'] .brand-name {
+  font: 600 19px/1 var(--f-display);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.topbar-tag {
+  font: 500 11px/1 var(--f-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+}
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.toplink {
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: border-color 0.25s, background 0.25s;
+}
+.toplink:hover {
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--bg-3) 70%, transparent);
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  --h: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: var(--h);
+  padding: 0 24px;
+  border-radius: 999px;
+  border: 0;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s, background 0.25s, border-color 0.25s, color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.btn-primary {
+  color: var(--btn-ink);
+  background: var(--btn-bg);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 14px 34px -14px color-mix(in srgb, var(--gold) 70%, transparent);
+}
+:root[data-theme='storybook'] .btn-primary {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 14px 34px -14px rgba(8, 50, 28, 0.9);
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+}
+.btn-primary:active {
+  transform: translateY(0) scale(0.98);
+}
+.btn-quiet {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 50%, transparent);
+  border: 1px solid var(--line-strong);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.btn-quiet:hover {
+  border-color: var(--gold);
+  color: var(--gold-hi);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ---------- sound toggle ---------- */
+.sound {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.sound-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+.sound-bars i {
+  width: 2px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--gold);
+  transition: height 0.3s;
+}
+.sound[aria-pressed='true'] .sound-bars i {
+  animation: eq 0.9s ease-in-out infinite;
+}
+.sound[aria-pressed='true'] .sound-bars i:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.sound[aria-pressed='true'] .sound-bars i:nth-child(3) {
+  animation-delay: -0.6s;
+}
+.sound[aria-pressed='true'] .sound-bars i:nth-child(4) {
+  animation-delay: -0.15s;
+}
+@keyframes eq {
+  0%,
+  100% {
+    height: 3px;
+  }
+  50% {
+    height: 12px;
+  }
+}
+
+/* ---------- small shared bits ---------- */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 500 12px/1.2 var(--f-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6);
+  animation: live 2s infinite;
+}
+@keyframes live {
+  70% {
+    box-shadow: 0 0 0 9px rgba(74, 222, 128, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0);
+  }
+}
+.eyebrow {
+  font: 500 12px/1.2 var(--f-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+@media (max-width: 720px) {
+  .topbar {
+    gap: 10px;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 14px);
+  }
+  .topbar-tag,
+  .toplink {
+    display: none;
+  }
+  .brand-name {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

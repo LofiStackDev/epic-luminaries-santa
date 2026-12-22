@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en" data-theme="gilded">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Join the wishlist · Epic Luminaries</title>
+  <meta name="description" content="Talk with history's greatest minds, read the holy books of four faiths, and keep someone you have lost a little closer. Join the Epic Luminaries wishlist." />
+  <meta name="theme-color" content="#05050a" />
+  <link rel="icon" href="https://res.cloudinary.com/dqomhqbxu/image/upload/v1773442984/Epic_Luminaries_Logo_4_mtolmd.gif" />
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search).get('theme')
+      var t = q === 'storybook' || q === 'gilded' ? q : location.hostname.indexOf('storybook') > -1 ? 'storybook' : 'gilded'
+      document.documentElement.setAttribute('data-theme', t)
+      var m = document.querySelector('meta[name=theme-color]')
+      if (m) m.setAttribute('content', t === 'storybook' ? '#8a0d1b' : '#05050a')
+    })()
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://res.cloudinary.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@500;600&family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Hind+Siliguri:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600&display=swap" />
+</head>
+<body class="page-wish">
+  <a class="skip" href="#wish-card">Skip to the wishlist form</a>
+  <canvas class="snow" id="snow" aria-hidden="true"></canvas>
+  <div class="lights" id="lights" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="https://epic-luminaries.vercel.app/" aria-label="Epic Luminaries home">
+      <img class="brand-mark" src="https://res.cloudinary.com/dqomhqbxu/image/upload/v1773442984/Epic_Luminaries_Logo_4_mtolmd.gif" alt="" width="30" height="30" />
+      <span class="brand-name">Epic Luminaries</span>
+    </a>
+    <span class="topbar-tag">Christmas special</span>
+    <div class="topbar-right">
+      <a class="toplink" href="https://epic-luminaries.vercel.app/">Visit the main site</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. Hero + the letter -->
+    <section class="w-hero" aria-labelledby="wish-title">
+      <div class="w-hero-copy">
+        <p class="status"><span class="live-dot" aria-hidden="true"></span><span id="hello">Santa sent you</span></p>
+        <h1 id="wish-title" class="split">Three gifts that last <em>past Christmas</em></h1>
+        <p class="lede">Santa has flown home. On Epic Luminaries you can talk with history's greatest minds, read the holy books of four faiths, and keep someone you have lost a little closer.</p>
+        <ol class="w-index">
+          <li><a href="#talk"><span class="k">01</span><span>Talk with great minds</span></a></li>
+          <li><a href="#books"><span class="k">02</span><span>Read the holy books</span></a></li>
+          <li><a href="#memorial"><span class="k">03</span><span>Memorial Corner</span></a></li>
+        </ol>
+      </div>
+
+      <div class="letter" id="wish-card">
+        <div class="letter-edge" aria-hidden="true"></div>
+        <form id="wish-form" class="letter-form" novalidate>
+          <p class="letter-k">North Pole · Wishlist</p>
+          <h2 class="letter-title">Join the wishlist</h2>
+          <p class="letter-sub">One email when it opens for you. No spam, and you can leave any time.</p>
+          <fieldset class="pick">
+            <legend>What would you use first?</legend>
+            <label class="pick-opt">
+              <input type="radio" name="feature" value="talk" />
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>Talk with great minds</span>
+            </label>
+            <label class="pick-opt">
+              <input type="radio" name="feature" value="books" />
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>Read the holy books</span>
+            </label>
+            <label class="pick-opt">
+              <input type="radio" name="feature" value="memorial" />
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.4-9.2C1.2 8.4 3.3 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.7 0 5.8 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>Memorial Corner</span>
+            </label>
+            <label class="pick-opt">
+              <input type="radio" name="feature" value="all" />
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1"/></svg>All three</span>
+            </label>
+          </fieldset>
+          <div class="field">
+            <label for="email">Email address</label>
+            <input id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required />
+          </div>
+          <label class="hp" aria-hidden="true">Website <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+          <label class="check">
+            <input type="checkbox" id="consent" required />
+            <span class="box" aria-hidden="true"></span>
+            <span>I'm 13 or older, or I'm a parent adding my own email, and I'm happy to get emails from Epic Luminaries about this.</span>
+          </label>
+          <div class="letter-foot">
+            <button class="btn btn-primary btn-seal" type="submit" id="wish-submit">
+              <span class="seal-mini" aria-hidden="true"></span>
+              <span class="btn-label">Seal &amp; add me to the wishlist</span>
+            </button>
+          </div>
+          <p class="form-msg" id="form-msg" role="alert"></p>
+        </form>
+        <div class="letter-success" id="success" hidden tabindex="-1">
+          <div class="seal" aria-hidden="true"><span>EL</span></div>
+          <h3>You're on the list</h3>
+          <p>Merry Christmas. We'll write to you when it opens.</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="https://epic-luminaries.vercel.app/">Explore Epic Luminaries</a>
+            <a class="btn btn-quiet" id="call-again" href="./">Call Santa again</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <ul class="w-facts" aria-label="At a glance">
+      <li><b data-count="45">45</b><span>luminaries across 2,500 years</span></li>
+      <li><b data-count="4">4</b><span>faiths, side by side</span></li>
+      <li><b>Free</b><span>to begin, 5 conversations a month</span></li>
+    </ul>
+
+    <!-- 2. The crystal: three gifts that won't melt -->
+    <section class="crystal" id="crystal" aria-labelledby="crystal-title">
+      <div class="crystal-pin">
+        <canvas class="crystal-canvas" id="crystal-canvas" aria-hidden="true"></canvas>
+        <div class="crystal-copy">
+          <p class="eyebrow">Santa's three gifts</p>
+          <h2 id="crystal-title">They don't melt <em>in January</em></h2>
+        </div>
+        <p class="crystal-hint" aria-hidden="true">Scroll</p>
+      </div>
+    </section>
+
+    <!-- 3. The three features -->
+    <section class="feature" id="talk" aria-labelledby="talk-title">
+      <div class="feature-copy">
+        <p class="eyebrow">01 · Luminaries</p>
+        <h2 id="talk-title" class="split">Talk with history's <em>greatest minds</em></h2>
+        <p>Ask Tagore about courage, Einstein about wonder, Rumi about love. Each luminary is built from their own life, writings and era, and answers you in their own manner.</p>
+        <ul class="ticks">
+          <li>Talk out loud on a voice call, or type if you'd rather read</li>
+          <li>Ask in the language you think in, with 7 languages on Seeker</li>
+          <li>They remember, so a conversation can grow into a practice</li>
+        </ul>
+      </div>
+      <figure class="art art-holo" aria-label="A particle hologram of a luminary. Choose Tagore, Einstein, Marcus Aurelius or the Buddha.">
+        <div class="holo" id="holo" aria-hidden="true"></div>
+        <span class="hud-corner tl" aria-hidden="true"></span>
+        <span class="hud-corner tr" aria-hidden="true"></span>
+        <span class="hud-corner bl" aria-hidden="true"></span>
+        <span class="hud-corner br" aria-hidden="true"></span>
+        <div class="holo-id">
+          <p class="holo-name" id="holo-name">Rabindranath Tagore</p>
+          <p class="holo-era mono" id="holo-era">1861 to 1941</p>
+        </div>
+        <span class="holo-status mono"><span class="dot" aria-hidden="true"></span>Ready</span>
+        <ul class="holo-picker" id="holo-picker" aria-label="Choose a luminary"></ul>
+      </figure>
+    </section>
+
+    <section class="feature feature-flip" id="books" aria-labelledby="books-title">
+      <div class="feature-copy">
+        <p class="eyebrow">02 · Holy books</p>
+        <h2 id="books-title" class="split">Read the holy books of <em>four faiths</em></h2>
+        <p>The scriptures of the Hindu, Christian, Muslim and Buddhist traditions, in one quiet place to read and reflect. Every faith sits side by side, with the same care. None leads, none is ranked.</p>
+        <ul class="ticks">
+          <li>Hindu, Christian, Muslim and Buddhist scripture</li>
+          <li>Read at your own pace, and come back to where you stopped</li>
+          <li>A place to read, not to rule: for guidance, turn to your community and teachers</li>
+        </ul>
+      </div>
+      <figure class="art art-lanterns" aria-label="Four identical lanterns side by side, one for each tradition's scripture">
+        <canvas class="sparks" id="sparks" aria-hidden="true"></canvas>
+        <div class="lanterns">
+          <div class="lantern">
+            <span class="lantern-ring" aria-hidden="true"></span>
+            <span class="lantern-cap" aria-hidden="true"></span>
+            <span class="lantern-glass" aria-hidden="true"><i class="lantern-flame"></i></span>
+            <span class="lantern-base" aria-hidden="true"></span>
+            <p class="lantern-label"><span>Hindu</span><b>Bhagavad Gita</b></p>
+          </div>
+          <div class="lantern">
+            <span class="lantern-ring" aria-hidden="true"></span>
+            <span class="lantern-cap" aria-hidden="true"></span>
+            <span class="lantern-glass" aria-hidden="true"><i class="lantern-flame"></i></span>
+            <span class="lantern-base" aria-hidden="true"></span>
+            <p class="lantern-label"><span>Christian</span><b>Holy Bible</b></p>
+          </div>
+          <div class="lantern">
+            <span class="lantern-ring" aria-hidden="true"></span>
+            <span class="lantern-cap" aria-hidden="true"></span>
+            <span class="lantern-glass" aria-hidden="true"><i class="lantern-flame"></i></span>
+            <span class="lantern-base" aria-hidden="true"></span>
+            <p class="lantern-label"><span>Muslim</span><b>Holy Quran</b></p>
+          </div>
+          <div class="lantern">
+            <span class="lantern-ring" aria-hidden="true"></span>
+            <span class="lantern-cap" aria-hidden="true"></span>
+            <span class="lantern-glass" aria-hidden="true"><i class="lantern-flame"></i></span>
+            <span class="lantern-base" aria-hidden="true"></span>
+            <p class="lantern-label"><span>Buddhist</span><b>Dhammapada</b></p>
+          </div>
+        </div>
+        <figcaption class="lantern-note">Four lights, the same height, the same care.</figcaption>
+      </figure>
+    </section>
+
+    <section class="feature" id="memorial" aria-labelledby="mem-title">
+      <div class="feature-copy">
+        <p class="eyebrow">03 · Memorial Corner</p>
+        <h2 id="mem-title" class="split">Keep the voices you miss <em>a little closer</em></h2>
+        <p>Create a private memorial of someone you have lost, from a photo, a few memories and their voice recordings. Hear their voice again, and keep their stories in one place.</p>
+        <ul class="ticks">
+          <li>A photo, memories and voice notes, all in one corner</li>
+          <li>Private to your account, encrypted, and yours to delete</li>
+          <li>A way to remember, not a replacement for the person or for grief support</li>
+        </ul>
+      </div>
+      <figure class="art art-voice" aria-label="Example memorial: Nani's Corner, with a voice note drawn as a ring of light">
+        <canvas class="voice-ring" id="voice-ring" aria-hidden="true"></canvas>
+        <div class="voice-photo" aria-hidden="true">
+          <svg viewBox="0 0 120 120">
+            <defs>
+              <linearGradient id="sepia" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecdcbd" /><stop offset="1" stop-color="#c9ab7d" /></linearGradient>
+            </defs>
+            <rect width="120" height="120" fill="url(#sepia)" />
+            <circle cx="60" cy="50" r="20" fill="#7a5a3c" />
+            <path d="M40 45 C 42 25, 78 25, 80 45 C 74 34, 46 34, 40 45 Z" fill="#efe7da" />
+            <path d="M18 120 C 22 84, 98 84, 102 120 Z" fill="#7a5a3c" />
+            <path d="M46 92 C 53 100, 67 100, 74 92" stroke="#efe7da" stroke-width="3" fill="none" />
+          </svg>
+        </div>
+        <div class="voice-meta">
+          <p class="mem-k">Example memorial</p>
+          <p class="mem-name">Nani's Corner</p>
+          <dl class="mem-stats">
+            <div><dt>Photo</dt><dd>1</dd></div>
+            <div><dt>Memories</dt><dd>24</dd></div>
+            <div><dt>Voice notes</dt><dd>6</dd></div>
+          </dl>
+        </div>
+        <div class="voice-foot">
+          <blockquote class="mem-quote">“Cook slowly, and feed whoever comes to the door.”</blockquote>
+          <div class="voice-controls">
+            <button class="play" type="button" id="vn-play" aria-pressed="false" aria-label="Play the example voice note animation">
+              <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+              <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
+            </button>
+            <span class="vn-label">Voice note</span>
+            <span class="vn-time mono" id="vn-time">0:42</span>
+          </div>
+        </div>
+      </figure>
+    </section>
+
+    <!-- 4. Questions -->
+    <section class="faq" aria-labelledby="faq-title">
+      <div class="faq-head">
+        <p class="eyebrow">Before you join</p>
+        <h2 id="faq-title" class="split">A few honest <em>answers</em></h2>
+      </div>
+      <div class="faq-list">
+        <details><summary>Are the luminaries real people speaking?<i aria-hidden="true"></i></summary><div class="faq-a"><p>No. Every luminary is an AI character built from a life and its work. It's a way to explore ideas, never the real person speaking.</p></div></details>
+        <details><summary>Is it respectful to my faith?<i aria-hidden="true"></i></summary><div class="faq-a"><p>Every tradition is presented side by side, with the same care and respect. None leads and none is ranked. Luminaries help you think, and they don't give religious rulings. For those, turn to your community and teachers.</p></div></details>
+        <details><summary>Who can see a memorial?<i aria-hidden="true"></i></summary><div class="faq-a"><p>Only you. Memorials and conversations are encrypted, never shared, and yours to delete at any time.</p></div></details>
+        <details><summary>What does it cost?<i aria-hidden="true"></i></summary><div class="faq-a"><p>Explorer is free forever, with 5 conversations a month and no card needed. Voice calls start with Scholar, and voice memorials come with Sage.</p></div></details>
+      </div>
+    </section>
+
+    <!-- 5. Final call to action -->
+    <section class="w-final" aria-labelledby="final-title">
+      <div class="final-ring" id="final-ring" aria-hidden="true"></div>
+      <div class="final-copy">
+        <p class="eyebrow">45 luminaries · 2,500 years</p>
+        <h2 id="final-title" class="split">Who will you <em>call first?</em></h2>
+        <div class="final-actions">
+          <a class="btn btn-primary" href="#wish-card">Add me to the wishlist</a>
+          <a class="btn btn-quiet" href="https://epic-luminaries.vercel.app/">Visit Epic Luminaries</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Santa and every luminary are AI characters built by Epic Luminaries, a way to explore ideas, never the real person speaking. Your email is used only for this wishlist.</p>
+    <p class="foot-links"><a href="https://epic-luminaries.vercel.app/">epic-luminaries.vercel.app</a><a id="call-again-foot" href="./">Call Santa again</a></p>
+  </footer>
+
+  <script src="/config.js"></script>
+  <script type="module" src="/src/wishlist.ts"></script>
+</body>
+</html>
