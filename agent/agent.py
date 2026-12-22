@@ -1,0 +1,221 @@
+"""Epic Luminaries voice agent (LiveKit Agents worker).
+
+Persona-agnostic: the persona comes from the dispatch (job) metadata, or from
+the caller's participant attributes, and voice_id / tts_model are loaded from
+the personas table. There is no persona-specific code here.
+
+Pipeline: Silero VAD + LiveKit turn detector -> ElevenLabs Scribe realtime
+(STT) -> the brain endpoint as the LLM (model "persona:<slug>:voice") ->
+ElevenLabs TTS.
+
+Run:  uv run agent.py download-files   (once)
+      uv run agent.py dev              (development)
+      uv run agent.py start            (production)
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import re
+import time
+from pathlib import Path
+
+import asyncpg
+from dotenv import load_dotenv
+
+HERE = Path(__file__).resolve().parent
+# agent/.env wins; otherwise share web/.env.local so one file drives local dev.
+load_dotenv(HERE / ".env")
+load_dotenv(HERE.parent / "web" / ".env.local")
+
+from livekit.agents import (  # noqa: E402
+    Agent,
+    AgentServer,
+    AgentSession,
+    APIConnectOptions,
+    CloseEvent,
+    JobContext,
+    JobProcess,
+    SessionConnectOptions,
+    TurnHandlingOptions,
+    UserStateChangedEvent,
+    cli,
+    inference,
+)
+from livekit.plugins import elevenlabs, openai, silero  # noqa: E402
+
+logger = logging.getLogger("luminary-agent")
+logger.setLevel(logging.INFO)
+
+AGENT_NAME = os.getenv("LIVEKIT_AGENT_NAME", "luminary-voice")
+BRAIN_BASE_URL = os.getenv("BRAIN_BASE_URL", "http://localhost:3000/api/brain/v1")
+BRAIN_API_KEY = os.getenv("BRAIN_API_KEY", "")
+DATABASE_URL = os.getenv("DATABASE_URL", "")
+STT_MODEL = os.getenv("STT_MODEL", "scribe_v2_realtime")
+DEFAULT_TTS_MODEL = "eleven_flash_v2_5"
+IDLE_TIMEOUT_S = float(os.getenv("VOICE_IDLE_TIMEOUT_S", "30"))
+PREEMPTIVE = os.getenv("VOICE_PREEMPTIVE_GENERATION", "0") == "1"
+STT_PRICE_PER_HOUR = float(os.getenv("STT_PRICE_PER_HOUR", "0.22"))
+TTS_PRICE_PER_1K_CHARS = float(os.getenv("TTS_PRICE_PER_1K_CHARS", "0.04"))
+
+UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
+
+
+def _db_dsn() -> str:
+    # asyncpg wants postgresql://; strip query params it does not know.
+    return DATABASE_URL.replace("postgres://", "postgresql://", 1).split("?")[0]
+
+
+async def load_persona(conn: asyncpg.Connection, persona_id: str | None, slug: str | None):
+    # Metadata is client-influenced: validate before it touches SQL.
+    if persona_id and UUID_RE.match(persona_id):
+        row = await conn.fetchrow(
+            "SELECT id, slug, name, language, greeting, voice_id, tts_model FROM personas WHERE id = $1",
+            persona_id,
+        )
+        if row:
+            return row
+    if slug and SLUG_RE.match(slug):
+        return await conn.fetchrow(
+            "SELECT id, slug, name, language, greeting, voice_id, tts_model FROM personas WHERE slug = $1",
+            slug,
+        )
+    return None
+
+
+def _parse_meta(raw: str | None) -> dict:
+    try:
+        return json.loads(raw) if raw else {}
+    except json.JSONDecodeError:
+        return {}
+
+
+def prewarm(proc: JobProcess) -> None:
+    proc.userdata["vad"] = silero.VAD.load()
+
+
+server = AgentServer()
+server.setup_fnc = prewarm
+
+
+@server.rtc_session(agent_name=AGENT_NAME)
+async def entrypoint(ctx: JobContext) -> None:
+    await ctx.connect()
+    participant = await ctx.wait_for_participant()
+
+    # Persona: dispatch metadata first, then the caller's attributes/metadata.
+    meta = _parse_meta(ctx.job.metadata)
+    pmeta = _parse_meta(participant.metadata)
+    persona_id = meta.get("persona_id") or participant.attributes.get("persona_id") or pmeta.get("persona_id")
+    slug = meta.get("slug") or participant.attributes.get("persona_slug") or pmeta.get("slug")
+
+    conn = await asyncpg.connect(_db_dsn())
+    persona = await load_persona(conn, persona_id, slug)
+    if not persona or not persona["voice_id"]:
+        logger.error("no usable persona for job (persona_id=%s slug=%s)", persona_id, slug)
+        await conn.close()
+        ctx.shutdown(reason="unknown persona")
+        return
+
+    logger.info("call started: persona=%s room=%s", persona["slug"], ctx.room.name)
+    language = (persona["language"] or "en").split("-")[0]
+
+    session = AgentSession(
+        vad=ctx.proc.userdata["vad"],
+        stt=elevenlabs.STT(model=STT_MODEL, language_code=language),
+        llm=openai.LLM(
+            model=f"persona:{persona['slug']}:voice",
+            base_url=BRAIN_BASE_URL,
+            api_key=BRAIN_API_KEY,
+            max_retries=0,
+        ),
+        tts=elevenlabs.TTS(voice_id=persona["voice_id"], model=persona["tts_model"] or DEFAULT_TTS_MODEL),
+        turn_handling=TurnHandlingOptions(
+            turn_detection=inference.TurnDetector(),
+            interruption={"enabled": True},
+            # Speculative LLM calls would hit the brain (and usage_log) twice.
+            preemptive_generation={"enabled": PREEMPTIVE},
+        ),
+        # "away" fires after this long with neither side speaking.
+        user_away_timeout=IDLE_TIMEOUT_S,
+        # The brain does retrieval first; give it room and don't
+        # retry (a retry is a second billed request).
+        conn_options=SessionConnectOptions(llm_conn_options=APIConnectOptions(timeout=25.0, max_retry=1)),
+    )
+
+    started_at = time.monotonic()
+    ended_at: float | None = None
+    ended = asyncio.Event()
+
+    async def hang_up(reason: str) -> None:
+        if ended.is_set():
+            return
+        ended.set()
+        logger.info("ending call: %s", reason)
+        session.shutdown(drain=False)
+        try:
+            await ctx.delete_room()
+        except Exception as e:  # room may already be gone
+            logger.warning("delete_room failed: %s", e)
+
+    @session.on("user_state_changed")
+    def _on_user_state(ev: UserStateChangedEvent) -> None:
+        if ev.new_state == "away":
+            asyncio.create_task(hang_up(f"{IDLE_TIMEOUT_S:.0f}s of silence"))
+
+    @session.on("close")
+    def _on_close(_ev: CloseEvent) -> None:
+        # When the caller hangs up, finish now instead of waiting about 20 s for
+        # the empty room to close, which would also inflate the logged duration.
+        nonlocal ended_at
+        ended_at = time.monotonic()
+        if not ended.is_set():
+            ctx.shutdown(reason="call ended")
+
+    async def log_call() -> None:
+        seconds = round((ended_at or time.monotonic()) - started_at, 2)
+        tts_chars = 0
+        stt_seconds = 0.0
+        try:
+            for u in session.usage.model_usage:
+                tts_chars += int(getattr(u, "characters_count", 0) or 0)
+                if type(u).__name__ == "STTModelUsage":
+                    stt_seconds += float(getattr(u, "audio_duration", 0) or 0)
+        except Exception as e:
+            logger.warning("could not read session usage: %s", e)
+        stt_basis = stt_seconds or seconds
+        cost = stt_basis / 3600 * STT_PRICE_PER_HOUR + tts_chars / 1000 * TTS_PRICE_PER_1K_CHARS
+        try:
+            await conn.execute(
+                """INSERT INTO usage_log (persona_id, channel, kind, model, voice_seconds, est_cost_usd, meta)
+                   VALUES ($1, 'voice', 'voice_call', $2, $3, $4, $5)""",
+                persona["id"],
+                f"{STT_MODEL}+{persona['tts_model'] or DEFAULT_TTS_MODEL}",
+                seconds,
+                cost,
+                json.dumps({"room": ctx.room.name, "tts_chars": tts_chars, "stt_seconds": stt_seconds,
+                            "note": "LLM tokens are logged per turn by the brain"}),
+            )
+            logger.info("logged call: %.1fs, %d TTS chars, est $%.5f (voice only)", seconds, tts_chars, cost)
+        finally:
+            await conn.close()
+
+    ctx.add_shutdown_callback(log_call)
+
+    await session.start(
+        room=ctx.room,
+        # The brain owns the persona prompt; these instructions are not used by it.
+        agent=Agent(instructions="Persona instructions are supplied by the brain endpoint."),
+        # Callers may be children: never upload call audio, transcripts or logs
+        # to LiveKit Cloud, whatever the project's recording setting says.
+        record=False,
+    )
+    await session.say(persona["greeting"], allow_interruptions=True)
+
+
+if __name__ == "__main__":
+    cli.run_app(server)

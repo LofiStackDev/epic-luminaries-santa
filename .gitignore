@@ -1,0 +1,26 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# python
+.venv/
+__pycache__/
+*.pyc
+
+# misc
+.DS_Store
+.vercel
+
+# Generated voice samples
+.voice-previews/
+
+# Cached caller lines for the live call test
+agent/tests/.audio/

@@ -1,0 +1,85 @@
+# PROGRESS
+
+Running log for the Epic Luminaries prototype. Newest status first.
+
+## Status (2026-12-22)
+
+| Phase | Code | Verified |
+|---|---|---|
+| 1. Data model + Santa content + ingest | done | live: 8 docs, 17 chunks embedded at 768 dims; a second run embeds 0. |
+| 2. Brain endpoint | done | live: `scripts/dev/brain-live.ts` passes (401 on a bad key, gate skip/retrieve, streaming, voice style, safety, AI disclosure, summary folding and reuse, usage_log rows). |
+| 3. Text chat UI | done | browser: greeting, chips, streaming answers, follow-up question, debug panel. |
+| 4. Voice | done | live (2026-12-22): worker runs on native Windows; token route returns 201/404/400 as designed; `agent/tests/live_call.py` passes with a scripted caller (greeting, spoken answer, interruption in about 0.9 s, transcripts, hang-up after 30.5 s of silence, usage_log row). Browser call in Chrome also works, with Soundpad playing the caller's lines: live transcript, spoken answer, interruption, hang-up button. |
+| 5. Second persona + README | done | `odessa-quill` added with a content folder only; `scripts/dev/persona-isolation.ts` passes (neither persona retrieves the other's notes). README written. |
+| 6. UI from `epic-luminaries-santa` | done | 2026-12-22, in the browser: Santa and Odessa text chat with the debug panel, home page, calls in Chrome (typed question, mute, End call, denied microphone, 30 s silence hang-up), phone width. Typecheck, lint and `next build` pass. |
+
+## Blocked on (needs the user)
+
+- A permanent Santa voice before 2026-12-31 (see Voices below).
+
+## How to run (local)
+
+```powershell
+docker compose up -d                 # Postgres + pgvector on localhost:54329
+cd web
+npm install
+npm run migrate                      # creates tables (idempotent)
+npm run ingest                       # all personas in content/ (idempotent)
+npm run dev                          # http://localhost:3000/chat/santa
+cd ..\agent
+uv sync
+uv run agent.py download-files       # once: VAD / turn-detector model files
+uv run agent.py dev                  # voice worker
+```
+
+Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk-preview.ts santa` (from `web/`). Live brain check, with the dev server running: `npx tsx scripts/dev/brain-live.ts` (about $0.002).
+
+## Decisions and defaults (from current provider docs, checked 2026-12-21)
+
+- **Project folder:** `D:\AI` was not empty (unrelated videos), so the prototype lives in `D:\AI\epic-luminaries`.
+- **LLM (changed 2026-12-22 at the user's request):** OpenAI `gpt-6-luna`, `reasoning_effort: "none"` (its default is medium). USD per 1M tokens: input 0.10, cached input 0.01, cache write 0.125, output 0.50. The cost estimator bills cache writes at their own rate. Env names stay `LLM_PRIMARY_*`; any OpenAI-compatible provider still works through them.
+- **No fallback provider (removed 2026-12-22 at the user's request).** If OpenAI fails, or sends no first token within `LLM_PRIMARY_TIMEOUT_MS` (15 s), the brain returns HTTP 502.
+- **Embeddings (changed 2026-12-22 at the user's request):** OpenAI `text-embedding-3-small` at 768 dims, $0.02 per 1M tokens, same OpenAI key. The chunk hash includes the model name, so changing the model re-embeds everything on the next ingest.
+- **Hybrid retrieval:** vector (HNSW cosine) + Postgres full-text (lexemes OR-ed, not AND-ed), both filtered by `persona_id`, merged with Reciprocal Rank Fusion (k=60), top 3.
+- **One shared index for all personas:** pgvector `hnsw.iterative_scan = relaxed_order` is set at the database level by `migrate`, so filtered HNSW scans still return k rows when one persona owns a tiny share of the table.
+- **Retrieval gate:** deterministic rules (greetings, thanks, bye, acknowledgements, 1-2 word messages without a question word skip retrieval). Decision is logged to the console, `usage_log.meta`, and the debug panel.
+- **Prompt order:** `[global rules + persona prompt + channel rules]` (byte-identical per persona+channel) -> `[summary]` -> `[user/assistant history, no old chunks]` -> `[final user message with <reference_notes>]`.
+- **History:** stateless brain; clients send the full conversation. 8 turns kept verbatim; older turns are folded into the summary in blocks of 4 (so 8-11 verbatim turns), keyed by a hash of the folded turns and cached in `conversation_summaries`. A summary call happens at most once per 4 turns and keeps the prompt prefix stable between folds.
+- **Chat UI auth:** the browser never holds `BRAIN_API_KEY`. `/api/chat` runs the same `runBrain()` pipeline in-process with debug on. The voice agent calls the HTTP brain endpoint with the bearer key. Simple per-IP rate limit on `/api/chat` (in-memory; replace for production).
+- **Debug data:** returned in the final SSE usage chunk as `luminary_debug` (only when `debug: true`; standard clients ignore it).
+- **Voice:**
+  - LiveKit Agents 1.9.6 (`AgentServer` + `@server.rtc_session`, `TurnHandlingOptions`, built-in `inference.TurnDetector()`), Silero VAD prewarmed.
+  - STT `scribe_v2_realtime` (the LiveKit plugin does not list `scribe_v3_live` yet). TTS `eleven_flash_v2_5` (lowest latency, cheapest; LiveKit's default `eleven_turbo_v2_5` is deprecated).
+  - Preemptive generation OFF by default (it would send speculative, billed brain calls). Measured 2026-12-22 with `VOICE_PREEMPTIVE_GENERATION=1`: answers started 3.99 s and 3.27 s after the caller finished, against 4.01 s and 3.41 s without it, so it stays off.
+  - LLM client: timeout 25 s, 1 retry, because the brain does retrieval first.
+  - Silence: `user_away_timeout=30` -> agent shuts down and deletes the room.
+  - Call recording: `record=False` in the worker. LiveKit Cloud's project setting had recording on, and the first test call (computer-generated voices only) was uploaded before this was added.
+  - The browser asks for the microphone before joining; the agent greets as soon as the room opens, so callers used to miss the greeting while reading the prompt.
+  - Hanging up ends the job at once (session `close` event). Before that fix the worker waited about 20 s and logged the extra time as call length.
+  - Hanging up while the agent is mid-sentence shows "Room disconnected in the middle of receiving data" in the Next.js dev overlay. It comes from livekit-client, and the call still ends cleanly.
+  - Every call gets a fresh server-named room (token dispatch only fires on room creation).
+  - Persona reaches the worker in the dispatch metadata (and participant attributes as backup); the worker validates it against the DB.
+- **Voices:** the ElevenLabs plan is **free**. Tested 2026-12-22: creating a voice over the API returns 403 `feature_not_available`, but a voice designed on the website and saved to the account does work over the API with `eleven_flash_v2_5`. So design it on the website from the persona's `voice_design` text, then `npm run voice -- <slug> <voice_id>`. All 3 voice slots are in use by the user's own voices, so one must be freed first. Stock voices also work, but ElevenLabs says they expire on 2026-12-31. Santa uses the stock voice Bill (`pqHfZKP75CvOlQylNhV4`) for now, at the user's request.
+- **UI (2026-12-22):** ported from https://github.com/rownok-HR-LS/epic-luminaries-santa to React.
+  - Look and page copy are data (`personas.appearance`); decoration is a theme that personas share (`web/src/themes`).
+  - Not carried over: the 60-second limit, the name and language form, browser speech and scripted replies, the farewell redirect, and the wish list page with its Google Sheet.
+  - Changed: the sleigh has no red-nosed reindeer (project rule: traditional folklore only). Copy that promised a one-minute call or a 25 December cut-off was rewritten.
+  - The background tune is "Jingle Bells" (1857, public domain), played on the intro only, after the first tap, with an off switch.
+  - Santa's clips were re-encoded from about 2 MB each to 0.2 to 0.8 MB, without sound.
+- **Python:** system Python 3.14 (uv's managed Python download failed on this machine). Silero/turn-detector support <3.15.
+- **Docker:** pgvector image `pgvector/pgvector:pg17` on host port 54329.
+
+## Open questions / risks
+
+- **Free ElevenLabs limits:** 10,000 credits a month and 2.5 h of realtime speech-to-text. The free plan does not list a commercial license, so a public launch needs a paid plan.
+- ElevenLabs now recommends `scribe_v3_live` over `scribe_v2_realtime`. We stay on v2 because the LiveKit plugin did not list v3 when checked.
+- LiveKit Agents on native Windows is not officially documented, but the worker ran every test call here. If it misbehaves, use WSL or Docker.
+- **Voice latency:** answers usually start 3.3 to 4 s after the caller stops; two of the eight answers in scripted calls took about 6 s. Roughly: transcript 0.9 s, retrieval 0.6 to 0.9 s, first LLM token 0.7 to 1.3 s (outliers of 1.8 and 3.3 s from OpenAI), then speech. Measured from this PC. `live_call.py` fails its 4 s answer check when an outlier hits.
+- After a worker is killed rather than stopped with Ctrl-C, LiveKit may keep sending it calls for a short while, so the next greeting can take about 17 s.
+- **Prompt cache:** an identical repeated request hit the cache (2147 of 2150 tokens). OpenAI needs at least 1,024 tokens to cache, and the fixed prefix is a little under that (about 930 tokens), so follow-up turns in a chat got 0 cached tokens (seen in the browser test). Cost effect today is about $0.0001 per message.
+- The reference repo has no license file. Its artwork, clips and code are reused here on the assumption that Epic Luminaries owns it; confirm before a public launch.
+- Vercel: the build copies persona media from `content/`, which sits outside `web/`. Keep "Include source files outside of the Root Directory" on.
+
+## Next
+
+1. Replace the stock voice: `npm run voice -- santa <voice_id>`, then `npm run ingest -- santa`.
