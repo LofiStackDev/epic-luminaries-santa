@@ -12,6 +12,7 @@ import { runBrain } from "@/lib/brain/brain";
 import { db } from "@/lib/db";
 import { getPersona } from "@/lib/personas";
 import { CALL_SECONDS, EMAIL_RE } from "@/lib/voice/limits";
+import { syncSheetQuietly } from "@/lib/voice/sheet";
 import { saveCallSummary } from "@/lib/voice/summary";
 import { makeTicket, readTicket } from "@/lib/voice/ticket";
 
@@ -51,6 +52,7 @@ export async function POST(req: Request) {
         max_tokens: 16,
       }).catch((e: Error) => console.warn("[voice] warm-up failed:", e.message));
     });
+    after(syncSheetQuietly); // sends anything an earlier copy missed
     const ticket = makeTicket({ callId: randomUUID(), slug, part: 1, at: Date.now() });
     return Response.json({ token, ticket, seconds: CALL_SECONDS }, { status: 201 });
   }
@@ -68,11 +70,12 @@ export async function POST(req: Request) {
   );
   if (!saved.rowCount) return fail(409, "This call was already extended");
   // Written after the reply, so the caller doesn't wait for it.
-  after(() =>
-    saveCallSummary(call.callId, persona.id, body.transcript, false).catch((e: Error) =>
+  after(async () => {
+    await saveCallSummary(call.callId, persona.id, body.transcript, false).catch((e: Error) =>
       console.error("[voice] call summary failed:", e.message),
-    ),
-  );
+    );
+    await syncSheetQuietly();
+  });
   const ticket = makeTicket({ ...call, part: 2, at: Date.now() });
   return Response.json({ token, ticket, seconds: CALL_SECONDS }, { status: 201 });
 }

@@ -28,7 +28,7 @@ export async function saveCallSummary(callId: string, personaId: string, transcr
     brainConfig().summaryMaxTokens,
   );
   await db().query(
-    `UPDATE call_extensions SET summary = $2 WHERE call_id = $1 AND ($3 OR summary IS NULL) AND $2 <> ''`,
+    `UPDATE call_extensions SET summary = $2, updated_at = now() WHERE call_id = $1 AND ($3 OR summary IS NULL) AND $2 <> ''`,
     [callId, summary.trim(), final],
   );
   await db().query(

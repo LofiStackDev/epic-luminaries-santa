@@ -66,7 +66,7 @@ You need Docker and Node.js.
    `web/next.config.ts`), and every other persona is at `/chat/<slug>`.
 4. For calls, give the persona a voice and an agent (next two sections).
 
-The Call button only appears for personas that have both.
+The Call button appears for personas that have a voice, but calls fail until the agent exists too.
 
 ## Give a persona a voice
 
@@ -125,6 +125,31 @@ changing them. To see the addresses and call summaries:
 ```sql
 SELECT created_at, email, summary FROM call_extensions ORDER BY created_at DESC;
 ```
+
+## Copy emails to a Google Sheet
+
+Optional. Each address and call summary is copied to a Google Sheet a few seconds after it is saved, one row per
+call. If the sheet can't be reached, the rows go with the next call. It is one way: changes or deletions in the
+sheet don't reach the database, and a row deleted from the database stays in the sheet.
+
+1. In the sheet, set **Share > General access** to **Restricted**. The rows hold personal data.
+2. Open **Extensions > Apps Script**, replace everything there with
+   [Code.gs](web/scripts/google-sheet/Code.gs), and save.
+3. **Deploy > New deployment > Web app**. Execute as: **Me**. Who has access: **Anyone**. Deploy, allow access,
+   and copy the web app URL. The URL works like a password: it lets its holder add rows, not read them.
+4. With the URL on the clipboard, run this. It refuses a sheet that anyone with the link can open:
+
+   ```powershell
+   Get-Clipboard | npm --prefix web run sheet-connect
+   ```
+
+5. After the next deployment the site copies by itself. To send the rows that already exist, from the repo root:
+
+   ```powershell
+   vercel env run -e production -- npm --prefix web run sheet-sync
+   ```
+
+The rows go to a tab called "Call emails". You can move its columns and add your own, but keep the headings.
 
 ## Add a persona
 
@@ -197,6 +222,7 @@ All of them are listed in [web/.env.example](web/.env.example).
 | `HISTORY_KEEP_TURNS`, `HISTORY_FOLD_BLOCK`, `SUMMARY_MAX_TOKENS` | Recent turns kept, and how older ones are summarised |
 | `CHAT_RATE_LIMIT_PER_MIN` | Per-IP limit on `/api/chat` |
 | `ELEVEN_API_KEY` | ElevenLabs calls, agents and voice design |
+| `SHEET_WEBHOOK_URL` | Google Sheet that gets a copy of callers' emails (optional, secret) |
 
 ## The Vercel site
 

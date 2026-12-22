@@ -100,6 +100,13 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 - **Odessa Quill removed from the site (2026-12-23, at the user's request).** She is now only a test persona, in
   `web/scripts/dev/content`, so the persona isolation check still has a second persona. Never ingest that folder online.
 
+- **Copy of callers' emails in a Google Sheet (2026-12-23, at the user's request).** The site posts new and changed
+  rows to a script inside the sheet (`web/scripts/google-sheet/Code.gs`), so no Google Cloud project or key is needed.
+  `call_extensions.sheet_synced_at` marks what was copied; a missed row goes with the next call. Text starting with
+  `=`, `+`, `-` or `@` is stored as plain text, so a caller can't put a formula in the sheet.
+  - Tested locally with the real script on a stand-in sheet: new row, updated summary, sheet down and caught up later,
+    moved columns, a formula as the address. The real sheet took the first copy from the online database.
+
 ## Open questions / risks
 
 - **ElevenLabs Starter plan** (since 2026-12-23): 75 call minutes and 30,000 credits a month. When they run out,

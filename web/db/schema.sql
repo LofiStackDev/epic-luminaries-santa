@@ -35,6 +35,10 @@ CREATE TABLE IF NOT EXISTS call_extensions (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- For the copy in the Google Sheet: a row is sent when it is newer than its last copy.
+ALTER TABLE call_extensions ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE call_extensions ADD COLUMN IF NOT EXISTS sheet_synced_at timestamptz;
+
 -- ONE shared chunk table and ONE shared vector index for every persona,
 -- always filtered by persona_id. Never a table or collection per persona.
 CREATE TABLE IF NOT EXISTS knowledge_chunks (

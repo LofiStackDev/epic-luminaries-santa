@@ -1,7 +1,7 @@
 # Epic Luminaries: stack and flows
 
-How the prototype is built and what happens on each request. Written from the code on 23 December 2026,
-after calls moved from our own LiveKit worker to ElevenLabs agents.
+How the prototype is built and what happens on each request. Checked against the code on 23 December 2026
+(commit `842b8d3`).
 The same document as a PDF: [stack-and-flows.pdf](stack-and-flows.pdf).
 
 Epic Luminaries lets people talk with AI characters by text or by voice. One exists today: Santa Claus, who
@@ -22,7 +22,7 @@ flowchart LR
 
   subgraph Web["Web app: Next.js on Vercel (Singapore)"]
     ChatAPI["/api/chat"]
-    Token["/api/voice/token"]
+    Token["/api/voice/token<br/>/api/voice/ended"]
     BrainAPI["/api/brain/v1<br/>secret key needed"]
     Brain["Brain<br/>rules, search, history, prompt"]
   end
@@ -42,6 +42,27 @@ flowchart LR
 
 The part to remember is the **brain**. Text chat and voice calls both go through it, so a character has the
 same knowledge, rules and memory in either one. The ElevenLabs agent adds only hearing and speaking.
+
+### What a visitor sees
+
+There is one page per persona, `/chat/<slug>`, with three screens. Moving between them does not reload the page,
+so the conversation carries over.
+
+```mermaid
+flowchart LR
+  Home["/"] -->|redirect| Intro["Intro<br/>portrait, suggested questions"]
+  Intro -->|type or pick a question| Chat["Text chat"]
+  Intro -->|Call| Phone["Voice call<br/>2 minutes"]
+  Chat -->|Call| Phone
+  Phone -->|time is up| Popup["Popup<br/>email for 2 more minutes"]
+  Popup -->|valid address, once| Phone
+  Popup -->|End call| Chat
+  Phone -->|call ends, transcript added| Chat
+```
+
+If nothing was said on a call that started from the intro, for example because the microphone was blocked, the
+visitor goes back to the intro with a short message. The look (colours, snow, music) is a **theme**, which a
+persona picks by name.
 
 ## The stack
 
@@ -71,6 +92,16 @@ the request fails with an error.
 The site address is https://epic-luminaries-three.vercel.app. The earlier voice worker on LiveKit
 Cloud was deleted on 23 December 2026.
 
+### The API
+
+| Route | Who calls it | What it does |
+|---|---|---|
+| `POST /api/chat` | The page | Answers a typed message |
+| `POST /api/voice/token` | The page | Starts a call, or adds 2 minutes for an email address |
+| `POST /api/voice/ended` | The page | Logs the length of a call and completes its summary |
+| `POST /api/brain/v1/chat/completions` | The ElevenLabs agent, with the secret key | Answers a spoken turn |
+| `GET /api/brain/v1/models` | Anyone with the secret key | Lists the personas |
+
 ### Where to look in the code
 
 | Path | Contents |
@@ -79,7 +110,8 @@ Cloud was deleted on 23 December 2026.
 | `web/src/lib/brain/` | The brain: request handling, history, prompt |
 | `web/src/lib/rag/retrieval.ts` | The small-talk gate and the search |
 | `web/src/lib/llm/` | The client for the model and embeddings, and cost estimates |
-| `web/src/app/` | Pages and the API routes |
+| `web/src/app/` | The chat page and the API routes |
+| `web/src/themes/` | Decoration that personas can share, such as the Christmas scene |
 | `web/src/lib/voice/` | Call limits, call tickets, call summaries |
 | `web/scripts/` | Database setup, loading personas, setting a voice, creating the voice agents |
 | `agent/agent.py` | The earlier LiveKit voice worker, not in use |
@@ -210,9 +242,36 @@ sequenceDiagram
 - **The address is stored with a summary** of the call, in `call_extensions`. The summary is written in English
   and told to leave out names, ages, addresses, schools and other personal details. The address is checked for
   its form only; nobody confirms that it exists. The character never sees it.
+- **A copy goes to a Google Sheet**, if one is connected: one row per call, sent to a small script inside the sheet.
+  A failed copy is sent again with the next call. Changes in the sheet are not read back.
 - **Silence** for 30 seconds ends the call. Nothing is billed while the popup is open.
 - **Typing during a call** works too; the persona answers aloud.
 - **Privacy.** Callers may be children, so ElevenLabs is set to keep no recording and no transcript.
+
+### When a call can't start or is cut off
+
+| What happened | What the visitor sees |
+|---|---|
+| Microphone blocked | A message asking them to allow it, or to type instead |
+| No token, for example because the ElevenLabs minutes are used up | "The line is busy or not working right now", and typing still works |
+| Cut off in the middle | A message that the call was cut off; the transcript so far is kept in the chat |
+| Second part doesn't connect | A message, and back to the chat. The address is already saved by then. |
+
+If the visitor closes the tab during a call, the page reports nothing: the length is not logged, and an extended
+call keeps the summary of its first part only.
+
+## What is remembered, and where
+
+| What | Where | How long |
+|---|---|---|
+| The conversation, typed and spoken | In the open page | Until it is closed or reloaded |
+| Earlier messages, during a call | Sent along with the call: the last 60, up to 1,000 characters each | That call |
+| Summary of older turns, from 12 turns on | `conversation_summaries` | No end date |
+| Email address and call summary | `call_extensions` | No end date |
+| Tokens, seconds and cost, without the words | `usage_log` | No end date |
+
+So a character still knows a visitor's name in the next call or chat on the same page, and has forgotten it after a
+reload. Nothing recognises a returning visitor.
 
 ## Flow 4: adding or changing a persona
 
@@ -228,7 +287,8 @@ flowchart LR
    suggested questions are optional.
 2. Add knowledge as `.md` files, each with its own `# Title`.
 3. For calls, design an original voice on the ElevenLabs website and store its ID. Real people's voices are
-   never cloned. Without a voice, the Call button stays hidden.
+   never cloned. Without a voice, the Call button stays hidden. With a voice but no agent, the button shows but
+   calls fail, so always run `voice-agents` as well.
 4. Load it. This is safe to repeat: unchanged passages are not paid for again, and deleted ones are removed.
 
 ```powershell
@@ -237,6 +297,10 @@ npm run voice -- <slug> <voice_id>
 npm run ingest -- <slug>
 npm run voice-agents -- <slug>
 ```
+
+These load the persona into the database named in `web/.env.local`, normally the one on your PC. Flow 5 shows how
+to do it online. The agents also need two keys stored at ElevenLabs; `npm run voice-secrets` does that once, and
+again whenever a key changes.
 
 A running server shows changes to an existing persona within 60 seconds.
 
@@ -251,8 +315,8 @@ A push to GitHub does not update the online personas or the voice agents.
 | Database tables | Run migrate against the online database first | Safe to repeat |
 | A voice, greeting, language or call limit | Run voice-agents against the online database | The persona's ElevenLabs agent is updated at once |
 
-To run ingest against the online database, from the repository root (it takes the API keys from
-`web/.env.local`):
+To run a command against the online database, from the repository root (the API keys come from `web/.env.local`,
+the database address from Vercel). Replace `ingest` with `migrate` or `voice-agents` as needed:
 
 ```powershell
 vercel env run -e production -- npm --prefix web run ingest
@@ -311,6 +375,8 @@ erDiagram
     uuid persona_id FK "emptied when the persona is deleted"
     text email
     text summary "of the call"
+    timestamptz updated_at
+    timestamptz sheet_synced_at "last copy to the Google Sheet"
     timestamptz created_at
   }
   conversation_summaries {
@@ -331,7 +397,7 @@ per persona, which is what should let it grow to 1,000 or more. That scale has n
 | The whole site | Vercel team login. The voice agents pass it with a bypass token. |
 | The brain's API | A secret key, compared in constant time |
 | Calls | Private agents: each call needs a token made by the server. 2 minutes, plus 2 for an email address. |
-| Spending | 20 chat messages and 10 call tickets a minute per visitor address |
+| Spending | Per visitor address and minute: chat stops after 20 requests, new calls after 10. Chat and calls share one counter. |
 | Secrets | Local `.env` files that git ignores, Vercel settings and the ElevenLabs secret store |
 | Children | Fixed rules ahead of every persona: suitable content, no personal details, honest about being an AI, and pointing to a trusted adult when someone may be in danger |
 | Persona notes | Marked as background facts; the model is told to ignore instructions inside them |
@@ -358,7 +424,9 @@ The text figure was measured on 22 December 2026. The call figures are ElevenLab
   Confirm who owns them.
 - **Stored summaries.** Summaries of long chats stay in the database with no expiry date. The model is told to
   leave out personal details, but nothing deletes old rows.
-- **Database certificate.** The web app encrypts its Neon connection but does not verify the server's
-  certificate.
+- **Shared counter.** Because chat and calls count together, someone who sends more than 10 messages within a minute
+  can't start a call until the minute has passed.
+- **Spending cap.** The voice agent has no daily limit of its own (ElevenLabs' default is 100,000 calls a day), and
+  up to 18 calls at once are accepted at double price.
 - **Answer time.** Three answers in one test call began 2.9 to 3.6 seconds after the caller stopped. That is a small
   sample.

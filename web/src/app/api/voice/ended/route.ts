@@ -8,6 +8,7 @@ import { rateLimited } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getPersona } from "@/lib/personas";
 import { CALL_SECONDS, USD_PER_MINUTE } from "@/lib/voice/limits";
+import { syncSheetQuietly } from "@/lib/voice/sheet";
 import { saveCallSummary } from "@/lib/voice/summary";
 import { readTicket } from "@/lib/voice/ticket";
 
@@ -33,11 +34,12 @@ export async function POST(req: Request) {
   );
   // Only for the first report of a call, so a repeat can't start more LLM calls.
   if (logged.rowCount && call.part === 2) {
-    after(() =>
-      saveCallSummary(call.callId, persona.id, body.transcript, true).catch((e: Error) =>
+    after(async () => {
+      await saveCallSummary(call.callId, persona.id, body.transcript, true).catch((e: Error) =>
         console.error("[voice] call summary failed:", e.message),
-      ),
-    );
+      );
+      await syncSheetQuietly();
+    });
   }
   return new Response(null, { status: 204 });
 }
