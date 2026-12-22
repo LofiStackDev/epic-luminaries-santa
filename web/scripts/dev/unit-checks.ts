@@ -7,7 +7,8 @@ import { parseModel } from "../../src/lib/brain/brain";
 import { estimateCost, parseUsage } from "../../src/lib/llm/cost";
 
 const skip = ["hi", "Hi Santa!", "hello there santa", "thank you so much!", "thanks santa", "ok", "lol", "bye!", "Merry Christmas!", "how are you?", "Ho ho ho!", "cool"];
-const keep = ["What are your reindeer called?", "hi santa, what are your reindeer called?", "Who was St Nicholas?", "tell me a story", "cookies?", "How do you visit every home in one night?", "reindeer names", "thanks! how do elves make toys?"];
+const keep = ["What are your reindeer called?", "hi santa, what are your reindeer called?", "Who was St Nicholas?", "tell me a story", "cookies?", "How do you visit every home in one night?", "reindeer names", "thanks! how do elves make toys?",
+  "তোমার হরিণদের নাম কী?", "¿Cómo se llaman tus renos?", "你的驯鹿叫什么名字？", "ما أسماء غزلانك؟"];
 for (const s of skip) assert.equal(retrievalGate(s).retrieve, false, `should skip: ${s} (${retrievalGate(s).reason})`);
 for (const s of keep) assert.equal(retrievalGate(s).retrieve, true, `should retrieve: ${s} (${retrievalGate(s).reason})`);
 

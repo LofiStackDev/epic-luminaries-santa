@@ -122,11 +122,11 @@ saves the one you like, here number 2.
    | `system_prompt` | yes | Who they are, how they talk, and their safety rules |
    | `greeting` | yes | First message, also spoken at the start of a call |
    | `era` | no | Short line under the name |
-   | `language` | no | Language code, default `en` |
+   | `language` | no | Language code, default `en`. `multi` understands and speaks any supported language |
    | `suggested_questions` | no | Question chips |
    | `voice_design` | no | `description` and `sample_text` (100 to 1,000 characters) |
    | `voice_id` | no | ElevenLabs voice. `npm run voice` fills it in. |
-   | `tts_model` | no | For example `eleven_flash_v2_5` |
+   | `tts_model` | no | For example `eleven_v4_turbo` (90+ languages) or `eleven_flash_v2_5` (32 languages, no Bengali) |
    | `appearance` | no | Page look and copy, see below |
 
 2. Add knowledge as `.md` files in the same folder. Start each with a `# Title`, and give each file a different title.

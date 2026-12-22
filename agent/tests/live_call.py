@@ -3,7 +3,9 @@
 Needs the web app and the agent worker running. Checks: greeting, a question
 and spoken answer, interrupting the agent, and the hang-up after silence.
 
-    uv run python tests/live_call.py [persona-slug]
+    uv run python tests/live_call.py [persona-slug] [mixed]
+
+With "mixed" the caller asks in Bengali and interrupts in Spanish.
 
 Cost: a few cents at most (about 75 s of STT plus the spoken replies). The
 caller's lines are generated once and cached in tests/.audio/.
@@ -35,7 +37,11 @@ IDLE = float(os.getenv("VOICE_IDLE_TIMEOUT_S", "30"))
 CALLER_VOICE = "cgSgspJ2msm6clMCkdW9"  # ElevenLabs stock voice "Jessica"
 RATE = 16000
 FRAME = RATE // 50  # 20 ms
+MIXED = sys.argv[2:3] == ["mixed"]
 LINES = {
+    "question_bn": "তোমার হরিণদের নাম কী? আমাকে তাদের একটা গল্প বলো।",
+    "interrupt_es": "Espera, espera, para por favor. ¿Cuál es tu galleta favorita?",
+} if MIXED else {
     "question": "Hi! Can you tell me the names of your reindeer, and a story about them?",
     "interrupt": "Wait, wait, stop please. What is your favorite cookie?",
 }
@@ -47,7 +53,7 @@ def line_audio(name: str) -> bytes:
         path.parent.mkdir(exist_ok=True)
         req = urllib.request.Request(
             f"https://api.elevenlabs.io/v1/text-to-speech/{CALLER_VOICE}?output_format=pcm_16000",
-            data=json.dumps({"text": LINES[name], "model_id": "eleven_flash_v2_5"}).encode(),
+            data=json.dumps({"text": LINES[name], "model_id": "eleven_v4_turbo"}).encode(),
             headers={"Content-Type": "application/json", "xi-api-key": os.environ["ELEVEN_API_KEY"]},
         )
         pcm = urllib.request.urlopen(req, timeout=30).read()
@@ -166,7 +172,7 @@ async def main() -> int:
         check(True, f"greeting heard {t - t0:.1f}s after joining")
         await c.wait_quiet(1.5, 40)
 
-        await c.say("question")
+        await c.say("question_bn" if MIXED else "question")
         asked = c.spoke_until
         t = await c.wait_loud(asked, 20)
         check(t - asked < 4, f"answer started {t - asked:.2f}s after the question ended")
@@ -174,7 +180,7 @@ async def main() -> int:
         await asyncio.sleep(2.0)
         check(time.monotonic() - c.loud_at < 1, "agent still talking when interrupted")
         began = time.monotonic()
-        await c.say("interrupt")
+        await c.say("interrupt_es" if MIXED else "interrupt")
         # The agent has to go quiet while the caller is talking or right after.
         quiet_from = await c.wait_quiet(0.4, 10)
         check(quiet_from - began < 2.5, f"agent stopped {quiet_from - began:.2f}s after the interruption began")
@@ -196,7 +202,8 @@ async def main() -> int:
             task.cancel()
 
     heard = " ".join(x for who, x in c.transcript if who == "caller").lower()
-    check("reindeer" in heard and "cookie" in heard, "caller's speech transcribed")
+    words = ("হরিণ", "galleta") if MIXED else ("reindeer", "cookie")
+    check(all(w in heard for w in words), "caller's speech transcribed")
     check(any(who == "agent" for who, _ in c.transcript), "agent's speech transcribed")
     return 1 if failures else 0
 

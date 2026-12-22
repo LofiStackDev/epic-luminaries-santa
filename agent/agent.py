@@ -33,6 +33,7 @@ load_dotenv(HERE / ".env")
 load_dotenv(HERE.parent / "web" / ".env.local")
 
 from livekit.agents import (  # noqa: E402
+    NOT_GIVEN,
     Agent,
     AgentServer,
     AgentSession,
@@ -57,7 +58,7 @@ BRAIN_API_KEY = os.getenv("BRAIN_API_KEY", "")
 # Lets the worker through the login page of a protected Vercel site.
 VERCEL_BYPASS = os.getenv("VERCEL_PROTECTION_BYPASS", "")
 DATABASE_URL = os.getenv("DATABASE_URL", "")
-STT_MODEL = os.getenv("STT_MODEL", "scribe_v2_realtime")
+STT_MODEL = os.getenv("STT_MODEL", "scribe_v3_live")
 DEFAULT_TTS_MODEL = "eleven_flash_v2_5"
 IDLE_TIMEOUT_S = float(os.getenv("VOICE_IDLE_TIMEOUT_S", "30"))
 PREEMPTIVE = os.getenv("VOICE_PREEMPTIVE_GENERATION", "0") == "1"
@@ -136,11 +137,13 @@ async def entrypoint(ctx: JobContext) -> None:
         return
 
     logger.info("call started: persona=%s room=%s", persona["slug"], ctx.room.name)
+    # "multi" lets the speech recognizer work out the language of every sentence.
     language = (persona["language"] or "en").split("-")[0]
+    multilingual = language == "multi"
 
     session = AgentSession(
         vad=ctx.proc.userdata["vad"],
-        stt=elevenlabs.STT(model=STT_MODEL, language_code=language),
+        stt=elevenlabs.STT(model=STT_MODEL, language_code=NOT_GIVEN if multilingual else language),
         llm=openai.LLM(
             model=f"persona:{persona['slug']}:voice",
             base_url=BRAIN_BASE_URL,

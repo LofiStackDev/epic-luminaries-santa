@@ -27,6 +27,7 @@ export type PersonaView = {
   greeting: string;
   suggestedQuestions: string[];
   hasVoice: boolean;
+  multilingual: boolean;
   appearance: Appearance;
 };
 

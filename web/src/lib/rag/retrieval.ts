@@ -17,7 +17,7 @@ const SMALL_TALK = [
 const QUESTION_WORD = /\b(who|what|when|where|why|how|which|tell|explain|describe|story|name|names)\b/;
 
 export function retrievalGate(message: string): GateDecision {
-  const m = message.toLowerCase().replace(/[^\p{L}\p{N}\s'?]/gu, " ").replace(/\s+/g, " ").trim();
+  const m = message.toLowerCase().replace(/[?？؟]/g, "?").replace(/[^\p{L}\p{M}\p{N}\s'?]/gu, " ").replace(/\s+/g, " ").trim();
   if (!m) return { retrieve: false, reason: "empty" };
   const words = m.split(" ").length;
   const smallTalk = SMALL_TALK.find((re) => re.test(m));
@@ -25,7 +25,9 @@ export function retrievalGate(message: string): GateDecision {
   if (smallTalk && words <= 6 && !QUESTION_WORD.test(m.replace(smallTalk, ""))) {
     return { retrieve: false, reason: "small_talk" };
   }
-  if (words <= 2 && !m.includes("?") && !QUESTION_WORD.test(m)) {
+  // Chinese, Japanese and Thai don't put spaces between words, so go by length.
+  const unspaced = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u.test(m) && m.length > 6;
+  if (words <= 2 && !unspaced && !m.includes("?") && !QUESTION_WORD.test(m)) {
     return { retrieve: false, reason: "too_short" };
   }
   return { retrieve: true, reason: "content_question" };

@@ -18,6 +18,7 @@ async function ChatLoader({ params }: { params: Promise<{ slug: string }> }) {
         greeting: p.greeting,
         suggestedQuestions: p.suggested_questions,
         hasVoice: !!p.voice_id,
+        multilingual: p.language === "multi",
         appearance: p.appearance,
       }}
     />

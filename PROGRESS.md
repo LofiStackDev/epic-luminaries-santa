@@ -50,7 +50,7 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 - **Debug data:** returned in the final SSE usage chunk as `luminary_debug` (only when `debug: true`; standard clients ignore it).
 - **Voice:**
   - LiveKit Agents 1.9.6 (`AgentServer` + `@server.rtc_session`, `TurnHandlingOptions`, built-in `inference.TurnDetector()`), Silero VAD prewarmed.
-  - STT `scribe_v2_realtime` (the LiveKit plugin does not list `scribe_v3_live` yet). TTS `eleven_flash_v2_5` (lowest latency, cheapest; LiveKit's default `eleven_turbo_v2_5` is deprecated).
+  - STT `scribe_v3_live` (`scribe_v2_realtime` costs the same but heard Bengali as Hindi or Russian). TTS `eleven_flash_v2_5` (lowest latency, cheapest; LiveKit's default `eleven_turbo_v2_5` is deprecated).
   - Preemptive generation OFF by default (it would send speculative, billed brain calls). Measured 2026-12-22 with `VOICE_PREEMPTIVE_GENERATION=1`: answers started 3.99 s and 3.27 s after the caller finished, against 4.01 s and 3.41 s without it, so it stays off.
   - LLM client: timeout 25 s, 1 retry, because the brain does retrieval first.
   - Silence: `user_away_timeout=30` -> agent shuts down and deletes the room.
@@ -60,6 +60,7 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
   - Hanging up while the agent is mid-sentence shows "Room disconnected in the middle of receiving data" in the Next.js dev overlay. It comes from livekit-client, and the call still ends cleanly.
   - Every call gets a fresh server-named room (token dispatch only fires on room creation).
   - Persona reaches the worker in the dispatch metadata (and participant attributes as backup); the worker validates it against the DB.
+- **Languages (2026-12-22):** Santa has `language: "multi"` and `eleven_v4_turbo`: about 0.4 s to first audio and the same price as `eleven_flash_v2_5`, which has no Bengali. Speech recognition detects the language of each sentence, and the prompt tells every persona to answer in the language just used. Tested: chat in Bengali, Spanish, Arabic, Chinese, Hindi and English, including the safety rules in Bengali and Hindi; calls that switch from Bengali to Spanish.
 - **Voices:** the ElevenLabs plan is **free**. Tested 2026-12-22: creating a voice over the API returns 403 `feature_not_available`, but a voice designed on the website and saved to the account does work over the API with `eleven_flash_v2_5`. So design it on the website from the persona's `voice_design` text, then `npm run voice -- <slug> <voice_id>`. All 3 voice slots are in use by the user's own voices, so one must be freed first. Stock voices also work, but ElevenLabs says they expire on 2026-12-31. Santa uses the stock voice Bill (`pqHfZKP75CvOlQylNhV4`) for now, at the user's request.
 - **UI (2026-12-22):** ported from https://github.com/rownok-HR-LS/epic-luminaries-santa to React.
   - Look and page copy are data (`personas.appearance`); decoration is a theme that personas share (`web/src/themes`).
@@ -73,7 +74,7 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 ## Open questions / risks
 
 - **Free ElevenLabs limits:** 10,000 credits a month and 2.5 h of realtime speech-to-text. The free plan does not list a commercial license, so a public launch needs a paid plan.
-- ElevenLabs now recommends `scribe_v3_live` over `scribe_v2_realtime`. We stay on v2 because the LiveKit plugin did not list v3 when checked.
+- ElevenLabs now recommends `scribe_v3_live` over `scribe_v3_live`. We stay on v2 because the LiveKit plugin did not list v3 when checked.
 - LiveKit Agents on native Windows is not officially documented, but the worker ran every test call here. If it misbehaves, use WSL or Docker.
 - **Voice latency:** answers usually start 3.3 to 4 s after the caller stops; two of the eight answers in scripted calls took about 6 s. Roughly: transcript 0.9 s, retrieval 0.6 to 0.9 s, first LLM token 0.7 to 1.3 s (outliers of 1.8 and 3.3 s from OpenAI), then speech. Measured from this PC. `live_call.py` fails its 4 s answer check when an outlier hits.
 - After a worker is killed rather than stopped with Ctrl-C, LiveKit may keep sending it calls for a short while, so the next greeting can take about 17 s.

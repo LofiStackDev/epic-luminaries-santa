@@ -123,8 +123,8 @@ export default function VoiceCall({ persona, onEnd }: Props) {
 
         <div className="captions" aria-live="polite">
           <div>
-            <p className="caption-them">{lastBy("assistant")}</p>
-            <p className="caption-you">{lastBy("user")}</p>
+            <p className="caption-them" dir="auto">{lastBy("assistant")}</p>
+            <p className="caption-you" dir="auto">{lastBy("user")}</p>
           </div>
         </div>
 
@@ -163,7 +163,7 @@ export default function VoiceCall({ persona, onEnd }: Props) {
           </button>
         </div>
         <p className="voice-note">
-          {live ? "Just talk, and interrupt whenever you like. The call ends after 30 seconds of silence." : `Calling ${first}. This can take up to 30 seconds. Allow the microphone if your browser asks.`}
+          {live ? `Just talk${persona.multilingual ? " in any language" : ""}, and interrupt whenever you like. The call ends after 30 seconds of silence.` : `Calling ${first}. This can take up to 30 seconds. Allow the microphone if your browser asks.`}
         </p>
       </main>
     </SessionProvider>

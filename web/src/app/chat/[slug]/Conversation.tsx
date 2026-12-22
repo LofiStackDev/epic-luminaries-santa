@@ -59,7 +59,7 @@ export default function Conversation({ persona, chat, notice, onAsk, onCall }: P
       <div className="talk-log" ref={log} role="log" aria-label={`Conversation with ${persona.name}`} tabIndex={0}>
         {messages.map((m, i) => (
           <div key={i} className={`turn turn-${m.role}`}>
-            <div className="bubble">
+            <div className="bubble" dir="auto">
               {m.content || (m.pending && <span className="typing">{first} is thinking…</span>)}
               {m.error && <p className="bubble-error">That reply didn&apos;t arrive: {m.error}</p>}
             </div>
