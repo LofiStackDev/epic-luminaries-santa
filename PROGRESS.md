@@ -16,6 +16,7 @@ Running log for the Epic Luminaries prototype. Newest status first.
 
 ## Blocked on (needs the user)
 
+Nothing right now.
 
 ## How to run (local)
 
@@ -85,4 +86,4 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 
 ## Next
 
-1. Check answer times in calls again: with the new voice they were 4 to 7 s on 2026-12-22, during an ElevenLabs latency incident (target 4 s).
+1. Watch answer times in calls: with the new voice, typed questions on the live site took 3.4 s and 2.4 s, but a spoken call on this PC during an ElevenLabs latency incident took 6.9 s and 4.3 s (target 4 s).
