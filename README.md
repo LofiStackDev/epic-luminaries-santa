@@ -264,7 +264,8 @@ with `migrate` first. After a change to a persona's voice, greeting or language,
 ### Moving to another Vercel project
 
 `npm run vercel-settings` copies the settings to a new project; how to run it is at the top of
-`web/scripts/vercel-settings.ts`. In the new project, set the root folder to `web`. The Neon database was created
+`web/scripts/vercel-settings.ts`. In the new project, set the root folder to `web`. Then point the calls at it: put
+its address in `VOICE_BRAIN_URL`, run `voice-secrets` with the same two arguments, and run `voice-agents`. The Neon database was created
 through the first project (`epic-luminaries`, team Breach) and is still used, so don't delete that project before
 the database has been moved.
 
