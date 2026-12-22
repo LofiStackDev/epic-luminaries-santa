@@ -117,8 +117,8 @@ window.addEventListener(
   { passive: true },
 )
 
-/* ---------- loader ---------- */
-{
+/* ---------- loader (versions 1, 2, 4; version 3 opens straight into the film) ---------- */
+if (!V3) {
   const started = performance.now()
   let shown = 0
   let fontsDone = false
@@ -176,6 +176,10 @@ function enterSite(withSound: boolean) {
 }
 $('enter-sound').addEventListener('click', () => enterSite(true))
 $('enter-quiet').addEventListener('click', () => enterSite(false))
+if (V3) {
+  loader.remove()
+  enterSite(false) // music stays off until the visitor turns it on in the top bar
+}
 
 /* ---------- Santa's orb ---------- */
 let orb: Orb | null = null
