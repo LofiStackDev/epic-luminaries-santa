@@ -30,13 +30,16 @@ export function createFilmVideo(
   video: HTMLVideoElement,
   opts: { reducedMotion: boolean; trigger: HTMLElement; endTrigger: HTMLElement; onProgress?: (p: number) => void },
 ): Film & { loaded: Promise<void> } {
-  const small = Math.min(window.innerWidth, window.innerHeight) < 600 || window.innerWidth < 760
-  const base = small ? '/film3v/cabin-1280' : '/film3v/cabin-1600'
+  // portrait screens get their own cut (film-src/portrait.py): the film a little zoomed out, with a
+  // soft blurred extension above and below, instead of a 16:9 frame cropped to a quarter of its width
+  const portrait = window.innerWidth / window.innerHeight < 0.8
+  const small = portrait || Math.min(window.innerWidth, window.innerHeight) < 600 || window.innerWidth < 760
+  const base = portrait ? '/film3v/cabin-portrait' : small ? '/film3v/cabin-1280' : '/film3v/cabin-1600'
   const codec = small ? 'video/mp4; codecs="avc1.640020"' : 'video/mp4; codecs="avc1.640028"'
   video.muted = true
   video.playsInline = true
   video.disableRemotePlayback = true // required by Safari's ManagedMediaSource
-  video.poster = small ? '/film3/m/f_001.webp' : '/film3/d/f_001.webp'
+  video.poster = portrait ? '/film3v/portrait-poster.webp' : small ? '/film3/m/f_001.webp' : '/film3/d/f_001.webp'
 
   const head = { t: 0 } // 0..1, what scroll (or a tween) wants
   let loadedTo = 0 // seconds of film available to seek into

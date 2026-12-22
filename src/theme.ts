@@ -2,16 +2,14 @@
  * Two art directions share one codebase:
  *  - "storybook": ink-drawn cottage on Christmas red (the teammate demo's palette), cream paper, holly green
  *  - "gilded":    Epic Luminaries' gold leaf on midnight, with one Christmas red
- * The theme comes from ?theme=, else the hostname ("storybook" in it), else gilded.
- * Each HTML page sets data-theme on <html> before first paint, so there is no flash.
+ * Each HTML page's inline script picks the version and theme (?theme=, else the version) and sets
+ * data-theme on <html> before first paint, so there is no flash. This reads that choice.
  */
 export type Theme = 'storybook' | 'gilded'
 
 export function detectTheme(): Theme {
   if (typeof window === 'undefined') return 'gilded'
-  const q = new URLSearchParams(window.location.search).get('theme')
-  if (q === 'storybook' || q === 'gilded') return q
-  return window.location.hostname.includes('storybook') ? 'storybook' : 'gilded'
+  return document.documentElement.dataset.theme === 'storybook' ? 'storybook' : 'gilded'
 }
 
 export const THEME: Theme = detectTheme()

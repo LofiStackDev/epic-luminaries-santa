@@ -5,7 +5,17 @@
  *   action "wishlist" -> adds a row to the "Wishlist" tab of this Google Sheet
  *   action "santa"    -> asks Claude for Santa's reply (needs ANTHROPIC_API_KEY in Script properties)
  *
- * Setup: see README.md, section "GitHub Pages + Google Sheet".
+ * Setup (about five minutes):
+ *   1. Create a Google Sheet in the account that should own the signups. Keep it private.
+ *   2. Extensions -> Apps Script. Replace the code with this file and save.
+ *   3. Optional: Project Settings -> Script properties:
+ *        WISHLIST_SECRET    the same value as the WISHLIST_SECRET environment variable in Vercel
+ *        ANTHROPIC_API_KEY  only if this script should also answer for Santa (static hosting)
+ *   4. Deploy -> New deployment -> Web app. Execute as: Me. Who has access: Anyone. Approve the permissions.
+ *   5. Copy the web app URL (ends in /exec):
+ *        Vercel: set it as WISHLIST_WEBHOOK_URL and redeploy.
+ *        Static hosting: paste it into public/config.js as `endpoint`.
+ *   After any edit to this file: Deploy -> Manage deployments -> edit -> New version, or the old code keeps running.
  */
 
 const MODEL = 'claude-opus-5-5'; // 'claude-haiku-5-5' is far cheaper per call
@@ -51,6 +61,9 @@ function doPost(e) {
   } catch (err) {
     return out_({ error: 'bad_request' });
   }
+  // when a shared secret is set (Vercel route), only requests carrying it are accepted
+  const secret = PropertiesService.getScriptProperties().getProperty('WISHLIST_SECRET');
+  if (secret && data.action === 'wishlist' && data.secret !== secret) return out_({ error: 'forbidden' });
   if (data.action === 'wishlist') return out_(saveWishlist_(data));
   if (data.action === 'santa') return out_(santaReply_(data));
   return out_({ error: 'bad_request' });

@@ -42,7 +42,8 @@ export async function POST(request) {
       const res = await fetch(webhook, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...entry, secret: process.env.WISHLIST_SECRET || "" }),
+        // the Apps Script expects the same shape the page sends it on static hosting
+        body: JSON.stringify({ action: "wishlist", consent: true, ...entry, secret: process.env.WISHLIST_SECRET || "" }),
         redirect: "follow",
       });
       const out = await res.json().catch(() => null);
