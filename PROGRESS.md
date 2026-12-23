@@ -47,7 +47,7 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 
 ## New UI: forest film and wishlist page (2026-12-23, at the user's request)
 
-- **Source:** version 3 of https://github.com/EsamAhmed1/epic-luminaries-santa, ported to React. The brain, calls,
+- **Source:** version 3 of the standalone design (branch `design-v3` of this repo), ported to React. The brain, calls,
   2-minute limit, email popup and Google Sheet copy are unchanged.
 - **Flow:** scroll film to the cabin, first name, call, farewell, then `/wishlist`. "Write to Santa" opens the text chat,
   which that design did not have, so it was styled to match. So was the email popup.
