@@ -9,12 +9,13 @@ export type ToWorker =
   | {
       type: "start";
       canvas: OffscreenCanvas;
-      urls: { soft: string; full: string }; // absolute: a worker resolves relative addresses against its own script
+      urls: { soft?: string; full: string }; // absolute: a worker resolves relative addresses against its own script
       avc: string;
       w: number;
       h: number;
       fps: number;
       budgetBytes: number;
+      stepDown: boolean;
       size: [number, number];
       held: boolean;
       qa: boolean;
@@ -47,6 +48,7 @@ async function handle(m: ToWorker) {
     film = createProgressiveFilm(m.canvas, m.urls, {
       fps: m.fps,
       budgetBytes: m.budgetBytes,
+      stepDown: m.stepDown,
       qa: m.qa,
       onFail: (why) => post({ type: "fail", why: String(why) }),
       onQuality: report,

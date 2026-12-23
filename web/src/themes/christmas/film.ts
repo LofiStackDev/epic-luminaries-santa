@@ -54,6 +54,9 @@ function pickCut() {
   if (w / h < 0.8) return { base: `${DIR}/cabin-phone`, avc: "avc1.640028", w: 720, h: 1560, ...phone };
   if (w < 760 || Math.min(w, h) < 600)
     return { base: `${DIR}/cabin-1280`, avc: "avc1.640020", w: 1280, h: 720, ...wide };
+  // big or sharp screens (a 1920 monitor, a laptop at 2x) get the full-HD cut, so the film isn't stretched
+  if (w * Math.min(window.devicePixelRatio || 1, 2) > 1650)
+    return { base: `${DIR}/cabin-1920`, avc: "avc1.640032", w: 1920, h: 1080, ...wide };
   return { base: `${DIR}/cabin-1600`, avc: "avc1.640028", w: 1600, h: 900, ...wide };
 }
 
@@ -211,11 +214,17 @@ export function createFilm(
   const params = new URLSearchParams(location.search);
   const hud = params.has("hud") ? startHud() : null;
   const qa = params.has("filmqa") || !!hud;
+  // The soft copy first on phones, and on computers only on a slow line: on a good one the full film
+  // streams from the first frame, so the picture is the same quality from start to end.
+  const phone = window.matchMedia("(pointer: coarse)").matches;
+  const line = (navigator as Navigator & { connection?: { downlink?: number; saveData?: boolean } }).connection;
+  const slow = !!line && (line.saveData === true || (line.downlink ?? 99) < 8);
   const urls = {
-    soft: new URL(cut.soft, location.href).href,
+    soft: phone || slow ? new URL(cut.soft, location.href).href : undefined,
     full: new URL(`${base}-frag.mp4`, location.href).href,
   };
-  const budgetBytes = cut.w < cut.h || cut.w <= 1280 ? 110e6 : 220e6; // decoded frames kept near the playhead
+  // decoded frames kept near the playhead
+  const budgetBytes = cut.w < cut.h || cut.w <= 1280 ? 110e6 : cut.w <= 1600 ? 220e6 : 300e6;
   let canvasEl: HTMLCanvasElement | null = null;
   const newCanvas = () => {
     const canvas = (canvasEl = document.createElement("canvas"));
@@ -245,6 +254,7 @@ export function createFilm(
       fps: FPS,
       budgetBytes,
       qa,
+      stepDown: phone,
       onFail: (why) => toVideo(canvas, why),
     });
     player.hold(held);
@@ -314,6 +324,7 @@ export function createFilm(
         h: cut.h,
         fps: FPS,
         budgetBytes,
+        stepDown: phone,
         size: pixelSize(canvas),
         held,
         qa,
@@ -375,7 +386,6 @@ export function createFilm(
     // In a worker on phones and tablets, where copying each decoded frame on the page held up the
     // film (iPhones above all); computers draw on the page, a screen refresh sooner.
     const canWorker = typeof Worker !== "undefined" && "transferControlToOffscreen" in HTMLCanvasElement.prototype;
-    const phone = window.matchMedia("(pointer: coarse)").matches;
     return canWorker && (phone || params.has("worker")) && !params.has("noworker") ? startInWorker() : startOnPage();
   };
   tryCodec().catch(() => {

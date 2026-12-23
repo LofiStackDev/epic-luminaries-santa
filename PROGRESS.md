@@ -175,6 +175,18 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
   so it is one clean still at rest; stills ahead in the scroll direction are fetched and decoded first. Same swipes:
   118 to 132 picture changes, a median of 8 to 10 frames each (Chromium as an iPhone). WebKit for Windows decodes
   in software (about 25 ms a still) and can't show an iPhone's speed.
+- **Computers: the film sharp from the first frame to the last (2026-12-24, at the user's request):**
+  - Why it blurred: the safety net that falls back to the soft copy when frames are often late was set off on
+    computers by fast wheel scrolling alone, and then held the soft copy (640x360) for the rest of the visit, so a
+    view that was sharp at first was blurry when scrolled back to. Computers now never step down; phones only when
+    over half of 90 refreshes of movement are late.
+  - On a good line computers stream the full film from the first frame; the soft copy (now 960x540) is only for
+    phones and for computers whose browser reports a slow line (under 8 Mbps or data saver).
+  - Screens over 1650 real pixels wide (a 1920 monitor, a laptop at 2x) get a new full-HD cut, `cabin-1920`
+    (1920x1080, CRF 25, 18.6 MB, level 5.0) instead of stretching the 1600 one.
+  - The original AI clip's stretches (frames 1-48 forest, 453-600 door and inside) were about ten times softer than
+    the rest; they are sharpened (`docs/film/sharpen.py`: one unsharp-mask pass, radius 2, 140%, ramped through the
+    dissolves) and every cut, soft copy, poster and still was made again from the sharpened frames.
 - **Measuring hooks:** `?filmqa` exposes the frame wanted and the frame shown; nothing extra without it.
 - **Not tested on a real phone.** The canvas path needs WebCodecs: Chrome and Edge, Safari 16.4 and later, Firefox on
   desktop. Others use the video.
