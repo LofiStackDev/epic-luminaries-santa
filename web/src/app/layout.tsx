@@ -2,8 +2,15 @@ import type { Metadata, Viewport } from "next";
 import { Cinzel, Instrument_Serif, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
-const sans = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin"] });
-const serif = Instrument_Serif({ variable: "--font-instrument", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
+// Not preloaded: the Christmas pages show neither until a chat opens, and the film needs the line first.
+const sans = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin"], preload: false });
+const serif = Instrument_Serif({
+  variable: "--font-instrument",
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  preload: false,
+});
 const engrave = Cinzel({ variable: "--font-engrave", subsets: ["latin"] });
 const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
 

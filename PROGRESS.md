@@ -136,6 +136,15 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
     "Play music" until sound really plays. Browsers never count a scroll as permission for sound, so on phones a clear
     layer takes the first swipe, scrolls the page itself (with a flick after), and the finger lifting starts the music;
     a mouse wheel can't do this, so computers start on the first click or key.
+- **Film loads in two steps (2026-12-24, at the user's request: "still takes a lot of time to load"):** following the
+  low-quality-placeholder pattern (web.dev lazy loading, Codrops' OPTIKKA scroll sequences), a soft copy loads first
+  (`cabin-phone-lo-frag.mp4` 360x780, 614 KB; `cabin-lo-frag.mp4` 640x360, 807 KB; CRF 35, a keyframe every 24 frames)
+  and the full film downloads behind it and takes over once it has all arrived (`film-progressive.ts`). On a 4 Mbps
+  line with the CPU slowed 4x the end of the walk could be shown 3.6 s after opening instead of 17.2 s. If, at full
+  quality, more than 35% of screen refreshes while moving lack the frame they want, the soft copy comes back for the
+  visit (seen on the page player with the CPU slowed 4x). Phones draw the canvas at 1.5x pixel density at most.
+  The root layout no longer preloads Space Grotesk and Instrument Serif (unused until a chat opens). `?hud` shows
+  which player and copy play, and how often a frame is late.
 - **Measuring hooks:** `?filmqa` exposes the frame wanted and the frame shown; nothing extra without it.
 - **Not tested on a real phone.** The canvas path needs WebCodecs: Chrome and Edge, Safari 16.4 and later, Firefox on
   desktop. Others use the video.

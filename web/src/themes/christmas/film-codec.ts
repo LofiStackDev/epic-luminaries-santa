@@ -25,14 +25,16 @@ export type CodecFilm = {
   loaded: Promise<void>; // the whole file has arrived
   frames: () => number; // frames downloaded so far
   shown: () => number; // the frame position last drawn (QA)
+  late: () => [number, number]; // screen refreshes while moving, and those without the wanted frame decoded
   show: (frame: number) => void; // call every screen frame with the wanted position (fractional)
   resize: (w: number, h: number) => void; // the canvas size in real pixels
   dispose: () => void;
 };
 
-/** The canvas size for an element: the screen's real pixels, capped. */
+/** The canvas size for an element: the screen's real pixels, capped (1.5x on phones: in a moving
+ * picture the extra detail can't be seen, and it is a third fewer pixels to draw). */
 export function pixelSize(el: HTMLElement): [number, number] {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, window.matchMedia("(pointer: coarse)").matches ? 1.5 : 2);
   let w = Math.round(el.clientWidth * dpr);
   let h = Math.round(el.clientHeight * dpr);
   const cap = Math.sqrt(4.2e6 / Math.max(1, w * h)); // at most ~4.2 Mpx of canvas
@@ -85,6 +87,8 @@ export function createCodecFilm(
   let speed = 0; // frames moved since the last refresh
   let drawn = "";
   let shownAt = 0;
+  let moving = 0;
+  let late = 0;
   let resolveReady!: () => void;
   let resolveLoaded!: () => void;
   const readyP = new Promise<void>((r) => (resolveReady = r));
@@ -359,6 +363,11 @@ export function createCodecFilm(
     if (dead) return;
     const t = Math.max(0, Math.min(frame, Math.max(0, chunks.length - 1)));
     speed = Math.abs(t - target);
+    if (speed > 0.5) {
+      // a screen refresh while the film moves: is the frame it wants decoded?
+      moving++;
+      if (!cache.has(Math.floor(t))) late++;
+    }
     if (t !== target) {
       if (Math.abs(t - target) > 0.01) dir = t > target ? 1 : -1;
       target = t;
@@ -379,5 +388,14 @@ export function createCodecFilm(
     }
   }
 
-  return { ready: readyP, loaded: loadedP, frames: () => chunks.length, shown: () => shownAt, show, resize, dispose };
+  return {
+    ready: readyP,
+    loaded: loadedP,
+    frames: () => chunks.length,
+    shown: () => shownAt,
+    late: () => [moving, late],
+    show,
+    resize,
+    dispose,
+  };
 }

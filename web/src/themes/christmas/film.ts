@@ -47,10 +47,34 @@ type Player = { show(frame: number): void; shown(): number; dispose(): void };
  */
 function pickCut() {
   const { innerWidth: w, innerHeight: h } = window;
-  if (w / h < 0.8) return { base: `${DIR}/cabin-phone`, avc: "avc1.640028", w: 720, h: 1560 };
-  if (w < 760 || Math.min(w, h) < 600) return { base: `${DIR}/cabin-1280`, avc: "avc1.640020", w: 1280, h: 720 };
-  return { base: `${DIR}/cabin-1600`, avc: "avc1.640028", w: 1600, h: 900 };
+  // soft: the small copy shown first (film-progressive.ts)
+  const phone = { soft: `${DIR}/cabin-phone-lo-frag.mp4` };
+  const wide = { soft: `${DIR}/cabin-lo-frag.mp4` };
+  if (w / h < 0.8) return { base: `${DIR}/cabin-phone`, avc: "avc1.640028", w: 720, h: 1560, ...phone };
+  if (w < 760 || Math.min(w, h) < 600)
+    return { base: `${DIR}/cabin-1280`, avc: "avc1.640020", w: 1280, h: 720, ...wide };
+  return { base: `${DIR}/cabin-1600`, avc: "avc1.640028", w: 1600, h: 900, ...wide };
 }
+
+/** ?hud: a small readout of how the film plays (which player, which copy, how often a frame is late). */
+function startHud() {
+  const el = document.createElement("div");
+  el.id = "film-hud";
+  el.style.cssText =
+    "position:fixed;left:8px;bottom:8px;z-index:99;padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.75);" +
+    "color:#fff;font:12px/1.3 ui-monospace,monospace;pointer-events:none";
+  document.body.append(el);
+  let get = () => "starting";
+  const id = setInterval(() => (el.textContent = get()), 500);
+  return {
+    set: (g: () => string) => (get = g),
+    stop() {
+      clearInterval(id);
+      el.remove();
+    },
+  };
+}
+const share = ([moving, late]: [number, number]) => (moving ? `${Math.round((100 * late) / moving)}%` : "-");
 
 export function createFilm(
   video: HTMLVideoElement,
@@ -139,6 +163,7 @@ export function createFilm(
   };
 
   const startVideo = () => {
+    hud?.set(() => `video, ${loadedTo.toFixed(1)} of ${DURATION} s loaded`);
     const Source: MediaSourceClass | undefined =
       (window as unknown as { ManagedMediaSource?: MediaSourceClass }).ManagedMediaSource ?? window.MediaSource;
     if (Source?.isTypeSupported(codec)) {
@@ -172,7 +197,12 @@ export function createFilm(
   // The frame-accurate player first: in a worker, else on the page; the <video> if WebCodecs is
   // missing or anything fails.
   const params = new URLSearchParams(location.search);
-  const qa = params.has("filmqa");
+  const hud = params.has("hud") ? startHud() : null;
+  const qa = params.has("filmqa") || !!hud;
+  const urls = {
+    soft: new URL(cut.soft, location.href).href,
+    full: new URL(`${base}-frag.mp4`, location.href).href,
+  };
   const budgetBytes = cut.w < cut.h || cut.w <= 1280 ? 110e6 : 220e6; // decoded frames kept near the playhead
   let canvasEl: HTMLCanvasElement | null = null;
   const newCanvas = () => {
@@ -193,17 +223,23 @@ export function createFilm(
   };
 
   const startOnPage = async () => {
-    const { createCodecFilm, pixelSize } = await import("./film-codec");
+    const [{ pixelSize }, { createProgressiveFilm }] = await Promise.all([
+      import("./film-codec"),
+      import("./film-progressive"),
+    ]);
     if (signal.aborted) return;
     const canvas = newCanvas();
-    const player = createCodecFilm(canvas, download(), {
+    const player = createProgressiveFilm(canvas, urls, {
       fps: FPS,
       budgetBytes,
       qa,
       onFail: (why) => toVideo(canvas, why),
     });
+    player.hold(held);
     const ro = new ResizeObserver(() => player.resize(...pixelSize(canvas)));
     ro.observe(canvas);
+    file = { hold: (on) => player.hold(on), stop: () => player.dispose() };
+    hud?.set(() => `page, ${player.quality()}, late ${share(player.late())}`);
     codecFilm = {
       show: player.show,
       shown: player.shown,
@@ -245,10 +281,13 @@ export function createFilm(
       canvas.remove();
       if (!signal.aborted) startOnPage().catch((e) => toVideo(canvas, e));
     };
+    let state = "worker, starting";
+    hud?.set(() => state);
     worker.onmessage = (e: MessageEvent<FromWorker>) => {
       const m = e.data;
       if (m.type === "drawn") shownAt = m.at;
       else if (m.type === "ready") clearTimeout(watchdog);
+      else if (m.type === "quality") state = `worker, ${m.quality}, late ${share(m.late)}`;
       else fallBack(m.why);
     };
     worker.onerror = (e) => fallBack(e.message || "worker error");
@@ -257,7 +296,7 @@ export function createFilm(
       {
         type: "start",
         canvas: off,
-        url: new URL(`${base}-frag.mp4`, location.href).href,
+        urls,
         avc: cut.avc,
         w: cut.w,
         h: cut.h,
@@ -381,6 +420,7 @@ export function createFilm(
     },
     dispose() {
       gone.abort();
+      hud?.stop();
       file?.stop();
       codecFilm?.dispose();
       codecFilm = null;
