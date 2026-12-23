@@ -23,6 +23,7 @@ const DIR = "/themes/christmas/film";
 const FPS = 36;
 const FRAMES = 720;
 const DURATION = FRAMES / FPS;
+const STILLS = 360; // seq/f000.jpg ... f359.jpg, every second frame of the phone cut (JPEG: phones decode it in hardware)
 const MAX_STEP = 8 / FPS; // the most the film moves in one screen frame while catching up
 const CHUNK = 256 * 1024;
 
@@ -321,7 +322,42 @@ export function createFilm(
     };
   };
 
+  // iPhones: still pictures (film-frames.ts), since Safari is slow to turn decoded video into pictures.
+  const startStills = async () => {
+    const [{ pixelSize }, { createFrameFilm }] = await Promise.all([import("./film-codec"), import("./film-frames")]);
+    if (signal.aborted) return;
+    const canvas = newCanvas();
+    let drew = false;
+    const player = createFrameFilm(canvas, {
+      url: (i) => `${DIR}/seq/f${String(i).padStart(3, "0")}.jpg`,
+      count: STILLS,
+      step: FRAMES / STILLS,
+      onDrawn: () => (drew = true),
+    });
+    player.hold(held);
+    const ro = new ResizeObserver(() => player.resize(...pixelSize(canvas)));
+    ro.observe(canvas);
+    const dispose = () => {
+      clearTimeout(watchdog);
+      ro.disconnect();
+      player.dispose();
+    };
+    // nothing drawn in 15 s: the video instead
+    const watchdog = setTimeout(() => {
+      if (drew) return;
+      codecFilm = file = null;
+      dispose();
+      toVideo(canvas, "no still drawn");
+    }, 15000);
+    file = { hold: (on) => player.hold(on), stop: dispose };
+    hud?.set(() => `stills, late ${share(player.late())}`);
+    codecFilm = { show: player.show, shown: player.shown, dispose };
+  };
+
   const tryCodec = async () => {
+    // a phone-shaped screen on an iPhone (or iPod; iPads report themselves as Macs with touch)
+    const ios = /iP(hone|od|ad)/.test(navigator.userAgent);
+    if (params.has("stills") || (ios && cut.w < cut.h && !params.has("nostills"))) return startStills();
     const { codecSupported } = await import("./film-codec");
     if (signal.aborted) return;
     if (params.has("nocodec") || !(await codecSupported(cut.avc, cut.w, cut.h))) return startVideo();

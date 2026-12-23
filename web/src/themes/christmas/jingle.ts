@@ -34,7 +34,8 @@ export type Jingle = {
 
 /** Browsers allow sound only after a tap or key press; play() before that waits. */
 export function createJingle(onChange?: (playing: boolean) => void): Jingle {
-  const ctx = new AudioContext();
+  const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  const ctx = new Ctx!();
   const master = ctx.createGain();
   master.gain.value = 0.0001;
   master.connect(ctx.destination);

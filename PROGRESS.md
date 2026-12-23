@@ -154,6 +154,15 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
     has a soft shadow over the tree's lights.
   - Wishlist: small labels at 12 to 13 px and full strength, footer note at 14 px, its two links as buttons, the
     snow at half strength behind the words and a soft shadow on text set on the red.
+- **iPhones play the film as still pictures (2026-12-24, at the user's request: "still laggy on iPhone, frames overlap
+  and stick"):** Safari is slow to turn decoded video frames into pictures (WebKit bugs 234920, 260460), which showed
+  as the film sticking. On iPhones (a phone-shaped screen) the film is now 360 JPEG stills, every second frame of the
+  phone cut, 480x1040, 10.5 MB (`film-frames.ts`, `public/themes/christmas/film/seq/`), drawn to a canvas: the way
+  Apple's own product pages animate on scroll. Every 8th still loads first (1.3 MB) so the whole walk has pictures
+  early, then the stills around the playhead, then the rest. JPEG because phones decode it in hardware: here it
+  decoded 2 to 5 times faster than WebP, and in WebKit the film's trail at the worst moments fell from 20 frames to 1.
+  `?stills` / `?nostills` force either way. No player blends two frames any more (that showed as overlapping
+  pictures). Music no longer takes the page down in a browser without Web Audio (it hides its switch).
 - **Measuring hooks:** `?filmqa` exposes the frame wanted and the frame shown; nothing extra without it.
 - **Not tested on a real phone.** The canvas path needs WebCodecs: Chrome and Edge, Safari 16.4 and later, Firefox on
   desktop. Others use the video.

@@ -32,6 +32,8 @@ export default function Music() {
       return true;
     }
   });
+  // Without Web Audio (a few hardened browsers) there is no music, and no switch for it.
+  const [canPlay] = useState(() => "AudioContext" in window || "webkitAudioContext" in window);
   const [sounding, setSounding] = useState(false);
   const [host] = useState(() =>
     window.matchMedia("(pointer: coarse)").matches ? document.querySelector(".xmas-film") : null,
@@ -60,6 +62,7 @@ export default function Music() {
   };
 
   useEffect(() => {
+    if (!canPlay) return;
     // iPhones keep Web Audio silent while the ring switch is on silent, unless the page plays as media.
     const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
     if (session) session.type = "playback";
@@ -168,6 +171,7 @@ export default function Music() {
   };
   // Kept through the touch that started the music, so that its end still reaches the layer.
   const catching = host && on && !caught && (touching || !sounding);
+  if (!canPlay) return null;
 
   return (
     <>

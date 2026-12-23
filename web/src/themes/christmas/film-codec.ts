@@ -15,7 +15,7 @@ import type { FilmDownload } from "./film-download";
 // - The decoder is fed continuously and only flushed when idle; a jump drops the queued work.
 // - Each decoded frame is copied out to an ImageBitmap and the decoder's own frame is released at
 //   once, because hardware decoders stop when their small output pool is held.
-// - On slow scrolls the next frame is blended in by the fractional position, so the picture glides.
+// - Each refresh draws the nearest frame, whole (blending two showed on phones as overlapping pictures).
 // Anything that fails calls `onFail`, and film.ts falls back to the <video> path.
 
 type Img = VideoFrame | ImageBitmap;
@@ -317,13 +317,11 @@ export function createCodecFilm(
   // ---------- draw ----------
   function draw() {
     if (!vw || !canvas.width) return;
-    const i0 = Math.floor(target);
-    const fr = target - i0;
+    // the nearest frame, whole: blending two (as this once did on slow scrolls) showed on phones as
+    // pictures overlapping
+    const i0 = Math.round(target);
     let a = cache.get(i0);
     let ia = i0;
-    // blend in the next frame only when moving slowly (under a frame per refresh): fast moves already
-    // change the picture every refresh, and the second draw costs fill rate
-    let b = fr > 0.03 && speed < 1 ? cache.get(i0 + 1) : undefined;
     if (!a) {
       // not decoded yet: hold the nearest frame we have
       let best = -1;
@@ -338,24 +336,17 @@ export function createCodecFilm(
       if (best < 0) return;
       a = cache.get(best)!;
       ia = best;
-      b = undefined;
     }
-    const key = `${ia}|${b ? Math.round(fr * 24) : 0}|${canvas.width}x${canvas.height}`;
+    const key = `${ia}|${canvas.width}x${canvas.height}`;
     if (key === drawn) return;
     drawn = key;
-    shownAt = ia + (b ? fr : 0);
+    shownAt = ia;
     const s = Math.max(canvas.width / vw, canvas.height / vh);
     const dw = vw * s;
     const dh = vh * s;
     const x = (canvas.width - dw) / 2;
     const y = (canvas.height - dh) / 2;
-    ctx.globalAlpha = 1;
     ctx.drawImage(a, x, y, dw, dh);
-    if (b) {
-      ctx.globalAlpha = Math.round(fr * 24) / 24;
-      ctx.drawImage(b, x, y, dw, dh);
-      ctx.globalAlpha = 1;
-    }
     o.onDrawn?.(shownAt);
   }
 
