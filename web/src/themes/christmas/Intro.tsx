@@ -41,9 +41,9 @@ export default function Intro({ persona, notice, story, door, away, onCall, onWr
     const seen = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          e.target.classList.add("seen");
-          if (e.target === door.current) setArrived(true);
+          // Santa's card waves only while it is on screen, so its clip isn't decoded during the walk.
+          if (e.target === door.current) setArrived(e.isIntersecting);
+          if (e.isIntersecting) e.target.classList.add("seen");
         }
       },
       { threshold: 0.35 },

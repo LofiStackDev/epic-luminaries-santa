@@ -103,6 +103,17 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 - **Phone film made lighter (2026-12-24, at the user's request, phones still felt laggy):** the phone cut is now
   720x1560, CRF 28, a keyframe every 12 frames: 4.9 MB instead of 14 MB, so on mobile data it arrives about 3 times
   sooner, and each frame takes 30% less work to decode and draw. Side by side at phone size it looks the same.
+- **Smoother finger scrolling on phones (2026-12-24, at the user's request):**
+  - Lenis now runs only where there is a mouse or trackpad. Its touch listeners are not passive, so on a phone every finger
+    move had to wait for the page's script before the page could scroll. Phones and tablets now scroll natively.
+  - The music bars and the live dot moved to transform and opacity: the bars animated `height`, which forced a layout
+    and repaint every frame.
+  - The music bars, live dot and scroll hint pause while the page scrolls (`xmas-moving` on `<html>`, set in film.ts):
+    each looping animation had the browser restyle the page on every frame.
+  - Santa's card clip (1280x720) plays only while the card is on screen; before, it kept decoding after scrolling back.
+  - Measured locally on a phone-size page with the CPU slowed 4x: blocking touch listeners 3 to 0, layouts 50 a second to
+    under 1, main thread busy while scrolling 31% to 22%. The film still trails a finger swipe by 0 frames (0.6 at worst).
+    A headless browser can't show the phone's own scrolling thread, so the touch-listener gain needs a real phone to see.
 - **Measuring hooks:** `?filmqa` exposes the frame wanted and the frame shown; nothing extra without it.
 - **Not tested on a real phone.** The canvas path needs WebCodecs: Chrome and Edge, Safari 16.4 and later, Firefox on
   desktop. Others use the video.

@@ -6,8 +6,9 @@ import { downloadFilm, type FilmDownload } from "./film-download";
 
 // The walk from the forest to the cabin: one 20-second video that scrolling moves
 // back and forth. ScrollTrigger turns the scroll position into a place in the
-// film, Lenis smooths the scrolling, and both run on GSAP's clock, so scroll and
-// picture stay in step.
+// film, Lenis smooths the mouse wheel, and both run on GSAP's clock, so scroll and
+// picture stay in step. Phones and tablets scroll natively (see below).
+//
 //
 // Where WebCodecs is available (film-codec.ts) the film is decoded and drawn to a
 // canvas, frame-accurately, so every screen refresh shows the frame for the scroll
@@ -220,14 +221,31 @@ export function createFilm(
   window.addEventListener("resize", atDoor, { signal });
   atDoor();
 
+  // While the page moves, the small looping animations (music bars, live dot, scroll hint) hold
+  // still: each one has the browser restyle the page every frame, time a phone needs for the film.
+  const root = document.documentElement;
+  let settle: ReturnType<typeof setTimeout> | undefined;
+  const moving = () => {
+    root.classList.add("xmas-moving");
+    clearTimeout(settle);
+    settle = setTimeout(() => root.classList.remove("xmas-moving"), 200);
+  };
+  window.addEventListener("scroll", moving, { passive: true, signal });
+  signal.addEventListener("abort", () => {
+    clearTimeout(settle);
+    root.classList.remove("xmas-moving");
+  });
+
   let lenis: Lenis | null = null;
   const smooth = (time: number) => lenis?.raf(time * 1000);
-  if (!still) {
+  // Lenis only where there is a mouse or trackpad. Its touch listeners can't be passive, so on a
+  // phone every finger move would wait for this page's script before the page could scroll.
+  if (!still && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
     lenis = new Lenis({ lerp: 0.08, wheelMultiplier: 0.9 });
     lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add(smooth);
-    gsap.ticker.lagSmoothing(0);
   }
+  if (!still) gsap.ticker.lagSmoothing(0);
   gsap.ticker.add(tick);
 
   const api: Film = {
