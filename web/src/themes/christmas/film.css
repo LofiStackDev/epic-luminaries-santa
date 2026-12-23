@@ -587,8 +587,13 @@ html.xmas-locked body {
 
 @media (max-aspect-ratio: 4/5) {
   .xmas-film .film-video {
-    background-image: url('/themes/christmas/film/cabin-portrait.webp');
+    background-image: url('/themes/christmas/film/cabin-phone.webp');
   }
+}
+
+/* film.ts draws the film to a canvas where it can, and hides the video it doesn't use */
+.xmas-film .film-video[hidden] {
+  display: none;
 }
 
 .xmas-film[data-phase='entering'] .film-video,

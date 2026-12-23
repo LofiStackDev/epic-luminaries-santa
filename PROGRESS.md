@@ -68,6 +68,25 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 - **Slip during testing:** the first local call used the live Google Sheet address and left one row
   (`caller-test@example.com`) there. For local tests, set `SHEET_WEBHOOK_URL` to empty.
 
+## Phone film and smoother scrolling (2026-12-23, at the user's request)
+
+- **Phone cut:** the old one cropped the film to about 37% of its width on a modern phone. The new `cabin-phone`
+  (864x1872, about the shape of a phone screen) shows the film zoomed out to 56% of its width, so the whole cabin, the
+  sleigh, the door and the tree with the fireplace fit. A soft, blurred extension of the same picture fills above and
+  below; on shorter phones cover-fit trims only that, never the film's sides. Made with `docs/film/phone_cut.py`
+  from the 1920x1080 frames of the film. `cabin-portrait` is gone.
+- **Frame-accurate playback** (`web/src/themes/christmas/film-codec.ts`): WebCodecs decodes the film and draws it to a
+  canvas, so each screen refresh shows the frame for the scroll position. The `<video>` path stays as the fallback
+  (no WebCodecs, or any decode error); `?nocodec` forces it. `mp4box` was added to split the file into frames.
+- **Measured locally (production build, 2026-12-23), new player vs the video:**
+  - Phone (390x844): a fresh frame on 100% of screen refreshes vs 67%; 0 frames behind the scroll vs 0.8.
+  - Tablet and desktop: 0.3 to 0.4 frames behind vs 1.5 to 1.8.
+  - The rewind when the call ends: at most 27 to 30 frames behind vs 158 to 193.
+  - On a cold load at 8 Mbps the phone film moves from the first scroll.
+- **Measuring hooks:** `?filmqa` exposes the frame wanted and the frame shown; nothing extra without it.
+- **Not tested on a real phone.** The canvas path needs WebCodecs: Chrome and Edge, Safari 16.4 and later, Firefox on
+  desktop. Others use the video.
+
 ## Calls on ElevenLabs agents (2026-12-23, at the user's request)
 
 - **Why:** the free LiveKit plan stops at 5 calls at once. ElevenLabs Starter allows 6, and up to 18 with the extra

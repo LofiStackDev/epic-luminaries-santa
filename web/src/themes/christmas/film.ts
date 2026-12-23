@@ -1,22 +1,26 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
+import type { CodecFilm } from "./film-codec";
 
 // The walk from the forest to the cabin: one 20-second video that scrolling moves
 // back and forth. ScrollTrigger turns the scroll position into a place in the
 // film, Lenis smooths the scrolling, and both run on GSAP's clock, so scroll and
 // picture stay in step.
 //
-// The fragmented file streams in while it downloads, so the opening can be
-// scrolled after the first few hundred KB. A visitor who scrolls past what has
-// arrived sees the film wait there and then catch up. Browsers without
-// MediaSource fetch the plain file whole.
+// Where WebCodecs is available (film-codec.ts) the film is decoded and drawn to a
+// canvas, frame-accurately, so every screen refresh shows the frame for the scroll
+// position. Otherwise a <video> plays it: the fragmented file streams in while it
+// downloads, so the opening can be scrolled after the first few hundred KB, and a
+// visitor who scrolls past what has arrived sees the film wait there and then catch
+// up. Browsers without MediaSource fetch the plain file whole.
 
 gsap.registerPlugin(ScrollTrigger);
 
 const DIR = "/themes/christmas/film";
 const FPS = 36;
-const DURATION = 720 / FPS;
+const FRAMES = 720;
+const DURATION = FRAMES / FPS;
 const MAX_STEP = 8 / FPS; // the most the film moves in one screen frame while catching up
 const CHUNK = 256 * 1024;
 
@@ -30,12 +34,16 @@ export type Film = {
 
 type MediaSourceClass = typeof MediaSource;
 
-/** The cut for this screen: tall phones get their own framing. */
+/**
+ * The cut for this screen. Phones and portrait tablets get a tall cut (864x1872, about the shape of
+ * a phone screen) in which the film is zoomed out to show 56% of its width, with a soft blurred
+ * extension above and below; cover-fit then trims only those bands, never the film's sides.
+ */
 function pickCut() {
   const { innerWidth: w, innerHeight: h } = window;
-  if (w / h < 0.8) return { base: `${DIR}/cabin-portrait`, codec: 'video/mp4; codecs="avc1.640020"' };
-  if (w < 760 || Math.min(w, h) < 600) return { base: `${DIR}/cabin-1280`, codec: 'video/mp4; codecs="avc1.640020"' };
-  return { base: `${DIR}/cabin-1600`, codec: 'video/mp4; codecs="avc1.640028"' };
+  if (w / h < 0.8) return { base: `${DIR}/cabin-phone`, avc: "avc1.640028", w: 864, h: 1872 };
+  if (w < 760 || Math.min(w, h) < 600) return { base: `${DIR}/cabin-1280`, avc: "avc1.640020", w: 1280, h: 720 };
+  return { base: `${DIR}/cabin-1600`, avc: "avc1.640028", w: 1600, h: 900 };
 }
 
 export function createFilm(
@@ -43,7 +51,9 @@ export function createFilm(
   opts: { story: HTMLElement; end: HTMLElement; onInside: (inside: boolean) => void },
 ): Film {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const { base, codec } = pickCut();
+  const cut = pickCut();
+  const { base } = cut;
+  const codec = `video/mp4; codecs="${cut.avc}"`;
   const gone = new AbortController();
   const { signal } = gone;
   let objectUrl = "";
@@ -58,7 +68,9 @@ export function createFilm(
 
   // Every screen frame: move toward the wanted place, never past what has loaded,
   // and never ask for a frame before the last one is on screen.
+  let codecFilm: CodecFilm | null = null;
   const tick = () => {
+    if (codecFilm) return codecFilm.show(head.t * (FRAMES - 1));
     if (!loadedTo || seeking) return;
     const want = Math.min(head.t * DURATION, Math.max(0, loadedTo - 1 / FPS), DURATION - 0.02);
     const d = want - shown;
@@ -113,33 +125,70 @@ export function createFilm(
     if (source.readyState === "open") source.endOfStream();
   };
 
-  const Source: MediaSourceClass | undefined =
-    (window as unknown as { ManagedMediaSource?: MediaSourceClass }).ManagedMediaSource ?? window.MediaSource;
-  if (Source?.isTypeSupported(codec)) {
-    const source = new Source();
-    source.addEventListener(
-      "sourceopen",
-      () => {
-        source.duration = DURATION;
-        stream(source).catch((e) => {
-          if (signal.aborted) return;
-          console.warn("Film: streaming failed, using the plain file.", e);
-          loadedTo = 0;
-          playWhole(`${base}.mp4`);
+  const startVideo = () => {
+    const Source: MediaSourceClass | undefined =
+      (window as unknown as { ManagedMediaSource?: MediaSourceClass }).ManagedMediaSource ?? window.MediaSource;
+    if (Source?.isTypeSupported(codec)) {
+      const source = new Source();
+      source.addEventListener(
+        "sourceopen",
+        () => {
+          source.duration = DURATION;
+          stream(source).catch((e) => {
+            if (signal.aborted) return;
+            console.warn("Film: streaming failed, using the plain file.", e);
+            loadedTo = 0;
+            playWhole(`${base}.mp4`);
+          });
+        },
+        { once: true, signal },
+      );
+      objectUrl = URL.createObjectURL(source);
+      video.src = objectUrl;
+    } else {
+      // In memory, so that every jump is instant.
+      fetch(`${base}.mp4`, { signal })
+        .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`))))
+        .then((b) => playWhole((objectUrl = URL.createObjectURL(b))))
+        .catch(() => {
+          if (!signal.aborted) playWhole(`${base}.mp4`);
         });
+    }
+  };
+
+  // The frame-accurate player first; the <video> if WebCodecs is missing or anything fails.
+  const canvas = document.createElement("canvas");
+  canvas.className = "film-video film-canvas";
+  canvas.setAttribute("aria-hidden", "true");
+  const tryCodec = async () => {
+    const { codecSupported, createCodecFilm } = await import("./film-codec");
+    if (signal.aborted) return;
+    if (new URLSearchParams(location.search).has("nocodec") || !(await codecSupported(cut.avc, cut.w, cut.h))) {
+      return startVideo();
+    }
+    video.after(canvas);
+    video.hidden = true;
+    codecFilm = createCodecFilm(canvas, `${base}-frag.mp4`, {
+      fps: FPS,
+      budgetBytes: cut.w < cut.h || cut.w <= 1280 ? 110e6 : 220e6, // decoded frames kept near the playhead
+      onFail: (why) => {
+        console.warn("Film: frame-accurate player stopped, using the video.", why);
+        codecFilm = null;
+        canvas.remove();
+        video.hidden = false;
+        if (!signal.aborted) startVideo();
       },
-      { once: true, signal },
-    );
-    objectUrl = URL.createObjectURL(source);
-    video.src = objectUrl;
-  } else {
-    // In memory, so that every jump is instant.
-    fetch(`${base}.mp4`, { signal })
-      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((b) => playWhole((objectUrl = URL.createObjectURL(b))))
-      .catch(() => {
-        if (!signal.aborted) playWhole(`${base}.mp4`);
-      });
+    });
+  };
+  tryCodec().catch(() => {
+    if (!signal.aborted) startVideo();
+  });
+  if (new URLSearchParams(location.search).has("filmqa")) {
+    // what the measuring scripts read: the frame wanted and the frame on screen
+    const qa = window as unknown as { __filmWant: () => number; __film: () => number; __filmFps: number };
+    qa.__filmFps = FPS;
+    qa.__filmWant = () => head.t * (FRAMES - 1);
+    qa.__film = () => (codecFilm ? codecFilm.shown() : video.currentTime * FPS);
   }
 
   let tween: gsap.core.Tween | null = null;
@@ -172,7 +221,7 @@ export function createFilm(
   }
   gsap.ticker.add(tick);
 
-  return {
+  const api: Film = {
     playTo(place, ms) {
       tween?.kill();
       if (still) {
@@ -199,6 +248,9 @@ export function createFilm(
     },
     dispose() {
       gone.abort();
+      codecFilm?.dispose();
+      codecFilm = null;
+      canvas.remove();
       trigger.kill();
       tween?.kill();
       gsap.ticker.remove(tick);
@@ -210,4 +262,8 @@ export function createFilm(
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     },
   };
+  if (new URLSearchParams(location.search).has("filmqa")) {
+    (window as unknown as { __filmPlayTo: Film["playTo"] }).__filmPlayTo = (p, ms) => api.playTo(p, ms);
+  }
+  return api;
 }
