@@ -285,8 +285,33 @@
   animation-delay: -0.15s;
 }
 
+/* Music.tsx: scrolled while the music is silent (a scroll can't start sound), so the switch asks for a click */
+:where(.xmas) .sound[data-nudge='true'] {
+  border-color: var(--gold);
+  color: var(--gold-hi);
+  animation: sound-nudge 1.8s ease-out infinite;
+}
+
+@keyframes sound-nudge {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--gold) 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.xmas) .sound[data-nudge='true'] {
+    animation: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 45%, transparent);
+  }
+}
+
 /* film.ts sets xmas-moving while the page scrolls: the little loops pause until it stops */
 html.xmas-moving :where(.xmas) .sound[data-sounding] .sound-bars i,
+html.xmas-moving :where(.xmas) .sound[data-nudge='true'],
 html.xmas-moving :where(.xmas) .live-dot::after,
 html.xmas-moving :where(.xmas) .beat-hint span {
   animation-play-state: paused;

@@ -18,6 +18,9 @@ const STARTS = ["pointerdown", "pointerup", "touchend", "click", "keydown"];
  * the first touch and scrolls the page itself, so the browser sees the finger lifting as a tap rather
  * than the end of a scroll. A tap on that layer goes on to whatever is under it.
  *
+ * A wheel, trackpad or scroll bar can never start sound, so on computers the first scroll while the
+ * music is silent makes the switch glow until it plays, asking for the click that will.
+ *
  * Turning it off holds for this visit only. It stops when this unmounts, when a chat or call begins.
  */
 export default function Music() {
@@ -35,6 +38,7 @@ export default function Music() {
   );
   const [touching, setTouching] = useState(false); // the first touch is under way on the layer
   const [caught, setCaught] = useState(false); // and has ended
+  const [nudge, setNudge] = useState(false); // scrolled while silent: the switch asks for a click
   const jingle = useRef<Jingle | null>(null);
   const wanted = useRef(on);
   const startedAt = useRef(-Infinity);
@@ -61,13 +65,21 @@ export default function Music() {
     if (session) session.type = "playback";
     const first = (e: Event) => {
       if (e.target instanceof Element && e.target.closest("[data-no-music]")) return;
+      // A finger landing on the swipe layer waits for its lift: some browsers already count the press
+      // as a tap, and starting here would remove the layer before it could carry the swipe.
+      if (e.type === "pointerdown" && e.target instanceof Element && e.target.closest(".music-catch")) return;
       start();
+    };
+    // A scroll can't start sound (wheel, trackpad, scroll bar), so the first one lights up the switch.
+    const onScroll = () => {
+      if (window.scrollY > 40 && wanted.current && !jingle.current?.isPlaying()) setNudge(true);
     };
     const onVisibility = () => {
       if (document.hidden) jingle.current?.pause(100);
       else if (jingle.current && wanted.current) jingle.current.play();
     };
     for (const type of STARTS) window.addEventListener(type, first, true);
+    window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
 
     // Where sound is allowed without a gesture (or the visitor already clicked), this plays now;
@@ -85,6 +97,7 @@ export default function Music() {
     return () => {
       clearTimeout(probe);
       for (const type of STARTS) window.removeEventListener(type, first, true);
+      window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibility);
       jingle.current?.dispose();
       jingle.current = null;
@@ -158,7 +171,15 @@ export default function Music() {
 
   return (
     <>
-      <button type="button" className="sound" aria-pressed={on} data-sounding={sounding} onClick={toggle} data-no-music>
+      <button
+        type="button"
+        className="sound"
+        aria-pressed={on}
+        data-sounding={sounding}
+        data-nudge={nudge && on && !sounding}
+        onClick={toggle}
+        data-no-music
+      >
         <span className="sound-bars" aria-hidden="true">
           <i />
           <i />
