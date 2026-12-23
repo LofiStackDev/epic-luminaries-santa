@@ -3,6 +3,13 @@
 /* ---------- the night outside ---------- */
 .xmas-film {
   min-height: 100svh;
+  /* the night behind the film, never the theme's red (see .film-video) */
+  background: #060c1c;
+}
+
+/* and the same night where a phone shows past the page's ends when it bounces */
+html:has(.xmas-film) {
+  background: #060c1c;
 }
 
 /* a soft shade that keeps text readable over the scene */
@@ -569,9 +576,13 @@ html.xmas-locked body {
 .xmas-film .film-video {
   display: block;
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
   width: 100%;
-  height: 100%;
+  /* the tallest the screen gets: on phones the browser bars slide away while scrolling, and a
+     film sized to the screen with them showing left a strip of page below it */
+  height: 100vh;
+  height: 100lvh;
   object-fit: cover;
   z-index: 0;
   /* the first picture, until the film has loaded; film.ts picks the same cut */

@@ -114,6 +114,28 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
   - Measured locally on a phone-size page with the CPU slowed 4x: blocking touch listeners 3 to 0, layouts 50 a second to
     under 1, main thread busy while scrolling 31% to 22%. The film still trails a finger swipe by 0 frames (0.6 at worst).
     A headless browser can't show the phone's own scrolling thread, so the touch-listener gain needs a real phone to see.
+- **Film in a worker on phones, sleigh lower, music on the first tap or swipe (2026-12-24, at the user's request):**
+  - Phones still showed the film lagging behind smooth text. A Lighthouse audit (mobile performance 56) and a profile showed
+    why: copying each decoded frame (`createImageBitmap`, slow on iPhones too) and demuxing ran on the page's main thread in
+    tasks of up to 600 ms (Lighthouse's slowed phone), so the film missed frames while the text scrolled on. On phones and
+    tablets the whole film player (download, demux, decode, copy, draw) now runs in `film-worker.ts` on an OffscreenCanvas;
+    the page only sends the frame to show. Measured with the CPU slowed 4x on a 6 Mbps line: no long task from the film
+    after start-up (before: 104, 73, 52 and 51 ms tasks while scrolling); the page's script time while scrolling 8.8% to
+    2.7%. Computers keep drawing on the page (a screen refresh sooner). A worker that fails, or draws nothing in 12 s,
+    hands over to the page player, and that to the video. `?worker` / `?noworker` force either.
+  - The call code (0.7 MB, 180 KB sent) now loads when the visitor reaches the door, not with the page: at start it competed
+    with the film for the connection, and its start-up stalled the film for about 90 ms mid-walk. Santa's card picture loads lazily.
+  - Red strip at the bottom on iPhones: the film was as tall as the screen with the browser bars showing; when they slid
+    away while scrolling, the page's red background showed below. The film is now `100lvh` tall and the page behind it is night blue.
+  - The sleigh flies lower (`docs/film/compose.py`, frames 97 to 236): across the lower half of the moon and below the top
+    bar, where on computers it used to climb out of sight. All three cuts were re-encoded with the same settings
+    (1600: CRF 26, 1280: CRF 27, phone: CRF 28 aq-mode 3; all a keyframe every 12 frames, no B-frames).
+  - Music: Safari can keep a sound context made before any tap silent while it says it is running, so the music button
+    showed "Music on" with no sound and its first click turned it off. The sound is now made inside the visitor's first
+    tap, click or key press (a context tried on arrival is kept only if the browser lets it play). The button says
+    "Play music" until sound really plays. Browsers never count a scroll as permission for sound, so on phones a clear
+    layer takes the first swipe, scrolls the page itself (with a flick after), and the finger lifting starts the music;
+    a mouse wheel can't do this, so computers start on the first click or key.
 - **Measuring hooks:** `?filmqa` exposes the frame wanted and the frame shown; nothing extra without it.
 - **Not tested on a real phone.** The canvas path needs WebCodecs: Chrome and Edge, Safari 16.4 and later, Firefox on
   desktop. Others use the video.

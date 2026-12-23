@@ -1,8 +1,8 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
-import type { CodecFilm } from "./film-codec";
 import { downloadFilm, type FilmDownload } from "./film-download";
+import type { FromWorker, ToWorker } from "./film-worker";
 
 // The walk from the forest to the cabin: one 20-second video that scrolling moves
 // back and forth. ScrollTrigger turns the scroll position into a place in the
@@ -12,7 +12,7 @@ import { downloadFilm, type FilmDownload } from "./film-download";
 //
 // Where WebCodecs is available (film-codec.ts) the film is decoded and drawn to a
 // canvas, frame-accurately, so every screen refresh shows the frame for the scroll
-// position. Otherwise a <video> plays it: the fragmented file streams in while it
+// position: from a worker where the browser allows (film-worker.ts), else on the page. Otherwise a <video> plays it: the fragmented file streams in while it
 // downloads, so the opening can be scrolled after the first few hundred KB, and a
 // visitor who scrolls past what has arrived sees the film wait there and then catch
 // up. Browsers without MediaSource fetch the plain file whole.
@@ -37,6 +37,8 @@ export type Film = {
 };
 
 type MediaSourceClass = typeof MediaSource;
+/** The frame-accurate player, in a worker or on the page. */
+type Player = { show(frame: number): void; shown(): number; dispose(): void };
 
 /**
  * The cut for this screen. Phones and portrait tablets get a tall cut (720x1560, about the shape of
@@ -62,12 +64,13 @@ export function createFilm(
   const { signal } = gone;
   let objectUrl = "";
 
-  let file: FilmDownload | null = null;
+  let file: Pick<FilmDownload, "hold" | "stop"> | null = null;
   let held = false;
   const download = () => {
-    file = downloadFilm(`${base}-frag.mp4`);
-    file.hold(held);
-    return file;
+    const d = downloadFilm(`${base}-frag.mp4`);
+    d.hold(held);
+    file = d;
+    return d;
   };
 
   const head = { t: 0 }; // 0 to 1, where scrolling (or playTo) wants the film
@@ -80,7 +83,7 @@ export function createFilm(
 
   // Every screen frame: move toward the wanted place, never past what has loaded,
   // and never ask for a frame before the last one is on screen.
-  let codecFilm: CodecFilm | null = null;
+  let codecFilm: Player | null = null;
   const tick = () => {
     if (codecFilm) return codecFilm.show(head.t * (FRAMES - 1));
     if (!loadedTo || seeking) return;
@@ -166,34 +169,133 @@ export function createFilm(
     }
   };
 
-  // The frame-accurate player first; the <video> if WebCodecs is missing or anything fails.
-  const canvas = document.createElement("canvas");
-  canvas.className = "film-video film-canvas";
-  canvas.setAttribute("aria-hidden", "true");
-  const tryCodec = async () => {
-    const { codecSupported, createCodecFilm } = await import("./film-codec");
-    if (signal.aborted) return;
-    if (new URLSearchParams(location.search).has("nocodec") || !(await codecSupported(cut.avc, cut.w, cut.h))) {
-      return startVideo();
-    }
+  // The frame-accurate player first: in a worker, else on the page; the <video> if WebCodecs is
+  // missing or anything fails.
+  const params = new URLSearchParams(location.search);
+  const qa = params.has("filmqa");
+  const budgetBytes = cut.w < cut.h || cut.w <= 1280 ? 110e6 : 220e6; // decoded frames kept near the playhead
+  let canvasEl: HTMLCanvasElement | null = null;
+  const newCanvas = () => {
+    const canvas = (canvasEl = document.createElement("canvas"));
+    canvas.className = "film-video film-canvas";
+    canvas.setAttribute("aria-hidden", "true");
     video.after(canvas);
     video.hidden = true;
-    codecFilm = createCodecFilm(canvas, download(), {
+    return canvas;
+  };
+  const toVideo = (canvas: HTMLCanvasElement, why: unknown) => {
+    console.warn("Film: frame-accurate player stopped, using the video.", why);
+    codecFilm?.dispose();
+    codecFilm = null;
+    canvas.remove();
+    video.hidden = false;
+    if (!signal.aborted) startVideo();
+  };
+
+  const startOnPage = async () => {
+    const { createCodecFilm, pixelSize } = await import("./film-codec");
+    if (signal.aborted) return;
+    const canvas = newCanvas();
+    const player = createCodecFilm(canvas, download(), {
       fps: FPS,
-      budgetBytes: cut.w < cut.h || cut.w <= 1280 ? 110e6 : 220e6, // decoded frames kept near the playhead
-      onFail: (why) => {
-        console.warn("Film: frame-accurate player stopped, using the video.", why);
-        codecFilm = null;
-        canvas.remove();
-        video.hidden = false;
-        if (!signal.aborted) startVideo();
-      },
+      budgetBytes,
+      qa,
+      onFail: (why) => toVideo(canvas, why),
     });
+    const ro = new ResizeObserver(() => player.resize(...pixelSize(canvas)));
+    ro.observe(canvas);
+    codecFilm = {
+      show: player.show,
+      shown: player.shown,
+      dispose() {
+        ro.disconnect();
+        player.dispose();
+      },
+    };
+  };
+
+  const startInWorker = async () => {
+    const { pixelSize } = await import("./film-codec");
+    if (signal.aborted) return;
+    const canvas = newCanvas();
+    const worker = new Worker(new URL("./film-worker.ts", import.meta.url), { type: "module" });
+    const send = (m: ToWorker, transfer: Transferable[] = []) => worker.postMessage(m, transfer);
+    const ro = new ResizeObserver(() => send({ type: "size", size: pixelSize(canvas) }));
+    let shownAt = 0;
+    let asked = -1;
+    let over = false;
+    // if the worker hasn't drawn the first picture in 12 s, something is stuck there
+    const watchdog = setTimeout(() => fallBack("no picture from the worker"), 12000);
+    const end = () => {
+      if (over) return;
+      over = true;
+      clearTimeout(watchdog);
+      ro.disconnect();
+      send({ type: "stop" });
+      setTimeout(() => worker.terminate(), 1000);
+    };
+    // Anything wrong in the worker: try again on the page with a fresh canvas (this one now belongs
+    // to the worker), and the video after that.
+    const fallBack = (why: unknown) => {
+      if (over) return;
+      console.warn("Film: the worker player stopped, drawing on the page instead.", why);
+      end();
+      codecFilm = null;
+      file = null;
+      canvas.remove();
+      if (!signal.aborted) startOnPage().catch((e) => toVideo(canvas, e));
+    };
+    worker.onmessage = (e: MessageEvent<FromWorker>) => {
+      const m = e.data;
+      if (m.type === "drawn") shownAt = m.at;
+      else if (m.type === "ready") clearTimeout(watchdog);
+      else fallBack(m.why);
+    };
+    worker.onerror = (e) => fallBack(e.message || "worker error");
+    const off = canvas.transferControlToOffscreen();
+    send(
+      {
+        type: "start",
+        canvas: off,
+        url: new URL(`${base}-frag.mp4`, location.href).href,
+        avc: cut.avc,
+        w: cut.w,
+        h: cut.h,
+        fps: FPS,
+        budgetBytes,
+        size: pixelSize(canvas),
+        held,
+        qa,
+      },
+      [off],
+    );
+    ro.observe(canvas);
+    file = { hold: (on) => send({ type: "hold", on }), stop: end };
+    codecFilm = {
+      show(frame) {
+        if (frame === asked) return;
+        asked = frame;
+        send({ type: "show", frame });
+      },
+      shown: () => shownAt,
+      dispose: end,
+    };
+  };
+
+  const tryCodec = async () => {
+    const { codecSupported } = await import("./film-codec");
+    if (signal.aborted) return;
+    if (params.has("nocodec") || !(await codecSupported(cut.avc, cut.w, cut.h))) return startVideo();
+    // In a worker on phones and tablets, where copying each decoded frame on the page held up the
+    // film (iPhones above all); computers draw on the page, a screen refresh sooner.
+    const canWorker = typeof Worker !== "undefined" && "transferControlToOffscreen" in HTMLCanvasElement.prototype;
+    const phone = window.matchMedia("(pointer: coarse)").matches;
+    return canWorker && (phone || params.has("worker")) && !params.has("noworker") ? startInWorker() : startOnPage();
   };
   tryCodec().catch(() => {
     if (!signal.aborted) startVideo();
   });
-  if (new URLSearchParams(location.search).has("filmqa")) {
+  if (qa) {
     // what the measuring scripts read: the frame wanted and the frame on screen
     const qa = window as unknown as { __filmWant: () => number; __film: () => number; __filmFps: number };
     qa.__filmFps = FPS;
@@ -282,7 +384,7 @@ export function createFilm(
       file?.stop();
       codecFilm?.dispose();
       codecFilm = null;
-      canvas.remove();
+      canvasEl?.remove();
       trigger.kill();
       tween?.kill();
       gsap.ticker.remove(tick);

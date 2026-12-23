@@ -45,14 +45,19 @@ export default function ChristmasPage({ persona }: { persona: PersonaView }) {
         film.current = createFilm(video.current!, { story: story.current!, end: door.current!, onInside: setInside });
       })
       .catch((e) => console.warn("Film:", e)); // the first picture stays
-    // Most visitors call: have the code (0.7 MB) here by the time they knock.
-    if (persona.hasVoice) loadCall().catch(() => {}); // tried again with the call
     return () => {
       left = true;
       film.current?.dispose();
       film.current = null;
     };
   }, [persona.hasVoice]);
+
+  // Most visitors call: the code (0.7 MB) comes as they reach the door, so it is here by the time they
+  // knock, but it doesn't take the connection or the page from the film on the way (its start-up
+  // stalled the film for about 90 ms on a phone).
+  useEffect(() => {
+    if (inside && persona.hasVoice) loadCall().catch(() => {}); // tried again with the call
+  }, [inside, persona.hasVoice]);
 
   // Only the walk scrolls. The call and the chat fill the screen.
   useEffect(() => {

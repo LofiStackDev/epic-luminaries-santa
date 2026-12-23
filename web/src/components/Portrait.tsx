@@ -87,7 +87,7 @@ export default function Portrait({ name, media, mode, talking = false, className
     <div className={`portrait ${className}`} aria-hidden="true">
       {!media?.poster && <span className="monogram">{initials(name)}</span>}
       {/* eslint-disable-next-line @next/next/no-img-element -- media may be any URL a persona sets */}
-      {media?.poster && <img src={media.poster} alt="" />}
+      {media?.poster && <img src={media.poster} alt="" loading="lazy" decoding="async" />}
       {base && <Clip key={base} src={base} poster={media?.poster} running shown />}
       {mode === "live" && media?.talk && <Clip src={media.talk} running={talking} shown={talking} />}
     </div>

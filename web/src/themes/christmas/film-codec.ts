@@ -5,6 +5,10 @@ import type { FilmDownload } from "./film-download";
 // every screen refresh shows exactly the frame for the scroll position. A <video> has to seek for
 // each new place and manages about 30 seeks a second, which shows as lag and stepping, worst on phones.
 //
+// It runs in a worker (film-worker.ts) drawing to an OffscreenCanvas where the browser allows, so the
+// download, demuxing, decoding and the copy of each frame (slow on iPhones) never hold up the page;
+// otherwise on the page itself. This file uses nothing from the page, so it works in both places.
+//
 // - The fragmented MP4 streams in and is split into frames with mp4box.js as it downloads.
 // - GOPs (a keyframe and the frames after it) around the playhead stay decoded within a memory
 //   budget: more ahead in the scroll direction, one behind.
@@ -22,11 +26,25 @@ export type CodecFilm = {
   frames: () => number; // frames downloaded so far
   shown: () => number; // the frame position last drawn (QA)
   show: (frame: number) => void; // call every screen frame with the wanted position (fractional)
+  resize: (w: number, h: number) => void; // the canvas size in real pixels
   dispose: () => void;
 };
 
+/** The canvas size for an element: the screen's real pixels, capped. */
+export function pixelSize(el: HTMLElement): [number, number] {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let w = Math.round(el.clientWidth * dpr);
+  let h = Math.round(el.clientHeight * dpr);
+  const cap = Math.sqrt(4.2e6 / Math.max(1, w * h)); // at most ~4.2 Mpx of canvas
+  if (cap < 1) {
+    w = Math.round(w * cap);
+    h = Math.round(h * cap);
+  }
+  return [w, h];
+}
+
 export async function codecSupported(codec: string, codedWidth: number, codedHeight: number) {
-  if (!("VideoDecoder" in window) || !("EncodedVideoChunk" in window)) return false;
+  if (!("VideoDecoder" in globalThis) || !("EncodedVideoChunk" in globalThis)) return false; // page or worker
   try {
     const r = await VideoDecoder.isConfigSupported({ codec, codedWidth, codedHeight });
     return r.supported === true;
@@ -36,12 +54,19 @@ export async function codecSupported(codec: string, codedWidth: number, codedHei
 }
 
 export function createCodecFilm(
-  canvas: HTMLCanvasElement,
+  canvas: HTMLCanvasElement | OffscreenCanvas,
   file: FilmDownload,
-  o: { fps: number; budgetBytes: number; onFail: (why: unknown) => void },
+  o: {
+    fps: number;
+    budgetBytes: number;
+    onFail: (why: unknown) => void;
+    /** Called after each draw with the frame position drawn (QA). */
+    onDrawn?: (at: number) => void;
+    qa?: boolean;
+  },
 ): CodecFilm {
   // transparent until the first frame, so the poster behind it (CSS background) shows meanwhile
-  const ctx = canvas.getContext("2d")!;
+  const ctx = canvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
   ctx.imageSmoothingQuality = "high";
   const US = 1e6 / o.fps; // chunk timestamps in microseconds, recovered as frame indices
   const chunks: Uint8Array<ArrayBuffer>[] = [];
@@ -83,16 +108,8 @@ export function createCodecFilm(
     o.onFail(why);
   };
 
-  // ---------- canvas size: the screen's real pixels (capped), redrawn after any change ----------
-  const fit = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let w = Math.round(canvas.clientWidth * dpr);
-    let h = Math.round(canvas.clientHeight * dpr);
-    const cap = Math.sqrt(4.2e6 / Math.max(1, w * h)); // at most ~4.2 Mpx of canvas
-    if (cap < 1) {
-      w = Math.round(w * cap);
-      h = Math.round(h * cap);
-    }
+  // ---------- canvas size (set by the page), redrawn after any change ----------
+  const resize = (w: number, h: number) => {
     if (w && h && (canvas.width !== w || canvas.height !== h)) {
       canvas.width = w;
       canvas.height = h;
@@ -101,8 +118,6 @@ export function createCodecFilm(
       draw();
     }
   };
-  const ro = new ResizeObserver(fit);
-  ro.observe(canvas);
 
   // ---------- demux ----------
   const mp4 = createFile();
@@ -117,7 +132,8 @@ export function createCodecFilm(
     decoder.configure(config);
     mp4.setExtractionOptions(t.id, null, { nbSamples: 48 });
     mp4.start();
-    fit();
+    drawn = "";
+    draw();
   };
   mp4.onSamples = (id, _u, samples) => {
     for (const s of samples) {
@@ -259,11 +275,10 @@ export function createCodecFilm(
     if (!(await within(decoder!.flush(), 5000))) throw new Error("decoder stalled");
   }
   const stats = { frames: 0, ms: 0, keepFrames: false, restarts: 0 }; // decode speed, for ?filmqa
-  if (new URLSearchParams(location.search).has("filmqa"))
-    (window as unknown as { __codecStats: typeof stats }).__codecStats = stats;
-  const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+  if (o.qa) (globalThis as unknown as { __codecStats: typeof stats }).__codecStats = stats;
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const within = (p: Promise<unknown>, ms: number) =>
-    Promise.race([p.then(() => true), new Promise<boolean>((r) => window.setTimeout(() => r(false), ms))]);
+    Promise.race([p.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), ms))]);
 
   function onFrame(f: VideoFrame) {
     const i = Math.round(f.timestamp / US);
@@ -337,6 +352,7 @@ export function createCodecFilm(
       ctx.drawImage(b, x, y, dw, dh);
       ctx.globalAlpha = 1;
     }
+    o.onDrawn?.(shownAt);
   }
 
   function show(frame: number) {
@@ -354,7 +370,6 @@ export function createCodecFilm(
   function dispose() {
     dead = true;
     file.stop();
-    ro.disconnect();
     for (const img of cache.values()) img.close();
     cache.clear();
     try {
@@ -364,5 +379,5 @@ export function createCodecFilm(
     }
   }
 
-  return { ready: readyP, loaded: loadedP, frames: () => chunks.length, shown: () => shownAt, show, dispose };
+  return { ready: readyP, loaded: loadedP, frames: () => chunks.length, shown: () => shownAt, show, resize, dispose };
 }
