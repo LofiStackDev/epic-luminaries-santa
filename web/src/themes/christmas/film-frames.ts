@@ -8,7 +8,8 @@
 // - JPEG, which phones decode in hardware (several times faster than WebP here). Fetched stills are kept
 //   compressed (about 10 MB in all). Those near the playhead are decoded to
 //   ImageBitmaps, off the page's thread, and the rest are let go again.
-// - Each screen refresh draws the nearest decoded still, whole: never two blended together.
+// - A new still dissolves in over a few screen refreshes (each draws it at 40% over the last picture,
+//   the last one in full), so steps between stills read as motion; at rest it is always one clean still.
 
 export type FrameFilm = {
   show(frame: number): void; // the wanted place, in frames of the film
@@ -20,9 +21,12 @@ export type FrameFilm = {
   dispose(): void;
 };
 
-const KEEP = 10; // stills kept decoded on each side of the playhead
+const AHEAD = 14; // stills kept decoded ahead of the playhead, in the direction it moves
+const BEHIND = 4; // and behind it
+const DISSOLVE = 4; // screen refreshes a new still takes to come in (the last one draws it in full)
+const DISSOLVE_ALPHA = 0.4;
 const FETCHES = 6; // downloads at once
-const DECODES = 3; // decodes at once
+const DECODES = 4; // decodes at once (several at once decode faster in Safari)
 
 export function createFrameFilm(
   canvas: HTMLCanvasElement,
@@ -36,7 +40,21 @@ export function createFrameFilm(
   const retryAt = new Map<number, number>(); // a failed download waits before trying again
   const gone = new AbortController();
   let target = 0; // in stills, fractional
+  let dir = 1; // the way the playhead last moved
+  // the stills worth having now: ahead of the playhead first, nearest first, then a few behind
+  const near = () => {
+    const t = Math.round(target);
+    const list: number[] = [];
+    for (let d = 0; d <= AHEAD; d++) list.push(t + dir * d);
+    for (let d = 1; d <= BEHIND; d++) list.push(t - dir * d);
+    return list.filter((i) => i >= 0 && i < o.count);
+  };
+  const kept = (i: number) => {
+    const d = (i - Math.round(target)) * dir;
+    return d >= -BEHIND - 2 && d <= AHEAD + 2;
+  };
   let drawn = -1;
+  let dissolving = 0; // refreshes left in the dissolve to the still last chosen
   let held = false;
   let dead = false;
   let moving = 0;
@@ -60,9 +78,7 @@ export function createFrameFilm(
   const nextToFetch = () => {
     const first = coarse.find(fetchable);
     if (first !== undefined && coarse.filter((i) => loading.has(i)).length < FETCHES - 2) return first;
-    const t = Math.round(target);
-    for (let d = 0; d <= KEEP; d++) for (const i of [t + d, t - d]) if (fetchable(i)) return i;
-    return order.find(fetchable);
+    return near().find(fetchable) ?? order.find(fetchable);
   };
 
   function fetchMore() {
@@ -89,28 +105,25 @@ export function createFrameFilm(
   }
 
   function decodeMore() {
-    const t = Math.round(target);
     for (const [i, bm] of bitmaps) {
-      if (Math.abs(i - t) <= KEEP + 4) continue;
+      if (kept(i)) continue;
       bm.close();
       bitmaps.delete(i);
     }
-    for (let d = 0; d <= KEEP && decoding.size < DECODES; d++) {
-      for (const i of [t + d, t - d]) {
-        if (decoding.size >= DECODES) break;
-        if (i < 0 || i >= o.count || !blobs[i] || bitmaps.has(i) || decoding.has(i)) continue;
-        decoding.add(i);
-        createImageBitmap(blobs[i]!).then(
-          (bm) => {
-            decoding.delete(i);
-            if (dead || Math.abs(i - Math.round(target)) > KEEP + 4) return bm.close();
-            bitmaps.set(i, bm);
-            draw();
-            decodeMore();
-          },
-          () => decoding.delete(i),
-        );
-      }
+    for (const i of near()) {
+      if (decoding.size >= DECODES) break;
+      if (!blobs[i] || bitmaps.has(i) || decoding.has(i)) continue;
+      decoding.add(i);
+      createImageBitmap(blobs[i]!).then(
+        (bm) => {
+          decoding.delete(i);
+          if (dead || !kept(i)) return bm.close();
+          bitmaps.set(i, bm);
+          draw();
+          decodeMore();
+        },
+        () => decoding.delete(i),
+      );
     }
   }
 
@@ -128,14 +141,21 @@ export function createFrameFilm(
       }
       if (i < 0) return;
     }
-    if (i === drawn) return;
+    if (i !== drawn) {
+      // a new still: dissolve to it, unless nothing is on the canvas yet
+      dissolving = drawn < 0 ? 1 : DISSOLVE;
+      drawn = i;
+      o.onDrawn?.(i * o.step);
+    }
+    if (!dissolving) return;
     const bm = bitmaps.get(i)!;
     const s = Math.max(canvas.width / bm.width, canvas.height / bm.height);
     const dw = bm.width * s;
     const dh = bm.height * s;
+    ctx.globalAlpha = dissolving > 1 ? DISSOLVE_ALPHA : 1;
     ctx.drawImage(bm, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
-    drawn = i;
-    o.onDrawn?.(i * o.step);
+    ctx.globalAlpha = 1;
+    dissolving--;
   }
 
   fetchMore();
@@ -148,6 +168,7 @@ export function createFrameFilm(
         if (!bitmaps.has(Math.round(t))) late++;
       }
       if (t !== target) {
+        if (Math.abs(t - target) > 0.01) dir = t > target ? 1 : -1;
         target = t;
         decodeMore();
         fetchMore();

@@ -163,6 +163,13 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
   decoded 2 to 5 times faster than WebP, and in WebKit the film's trail at the worst moments fell from 20 frames to 1.
   `?stills` / `?nostills` force either way. No player blends two frames any more (that showed as overlapping
   pictures). Music no longer takes the page down in a browser without Web Audio (it hides its switch).
+- **Smoother steps between frames on phones (2026-12-24, at the user's request):** phones scroll natively, so a quick
+  swipe moved the film many frames in one refresh: on the iPhone path a run of quick swipes changed the picture 24
+  times, about 60 frames each time. Now on phones the film glides after the scroll (about 70 ms behind) and plays
+  the frames in between; each new still dissolves in over 4 refreshes (40% over the last picture, the last in full),
+  so it is one clean still at rest; stills ahead in the scroll direction are fetched and decoded first. Same swipes:
+  118 to 132 picture changes, a median of 8 to 10 frames each (Chromium as an iPhone). WebKit for Windows decodes
+  in software (about 25 ms a still) and can't show an iPhone's speed.
 - **Measuring hooks:** `?filmqa` exposes the frame wanted and the frame shown; nothing extra without it.
 - **Not tested on a real phone.** The canvas path needs WebCodecs: Chrome and Edge, Safari 16.4 and later, Firefox on
   desktop. Others use the video.

@@ -109,10 +109,21 @@ export function createFilm(
   // Every screen frame: move toward the wanted place, never past what has loaded,
   // and never ask for a frame before the last one is on screen.
   let codecFilm: Player | null = null;
+  // Phones scroll natively, so a quick swipe jumps the scroll (and the film) many frames in one
+  // refresh. There the film glides after the scroll (about 70 ms behind), playing the frames in between
+  // instead of skipping them. Computers already have Lenis smoothing the wheel.
+  const glide = window.matchMedia("(pointer: coarse)").matches;
+  let view = 0;
+  let lastTick = 0;
   const tick = () => {
-    if (codecFilm) return codecFilm.show(head.t * (FRAMES - 1));
+    const now = performance.now();
+    const dt = Math.min(64, now - lastTick || 16);
+    lastTick = now;
+    const gap = head.t - view;
+    view = glide && !tween && Math.abs(gap) > 1e-4 ? view + gap * (1 - Math.exp(-dt / 70)) : head.t;
+    if (codecFilm) return codecFilm.show(view * (FRAMES - 1));
     if (!loadedTo || seeking) return;
-    const want = Math.min(head.t * DURATION, Math.max(0, loadedTo - 1 / FPS), DURATION - 0.02);
+    const want = Math.min(view * DURATION, Math.max(0, loadedTo - 1 / FPS), DURATION - 0.02);
     const d = want - shown;
     if (Math.abs(d) < 1 / (FPS * 2.5)) return;
     shown += Math.max(-MAX_STEP, Math.min(MAX_STEP, d));
