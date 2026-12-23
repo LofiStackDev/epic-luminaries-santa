@@ -62,8 +62,8 @@ You need Docker and Node.js.
    npm run dev
    ```
 
-3. Open http://localhost:3000/chat/santa. The page after a call is http://localhost:3000/wishlist. There is no home page: `/` goes to Santa (set in
-   `web/next.config.ts`), and every other persona is at `/chat/<slug>`.
+3. Open http://localhost:3000. The page after a call is http://localhost:3000/wishlist. There is no home page: `/` shows Santa and
+   `/chat/santa` redirects to `/` (both set in `web/next.config.ts`), and every other persona is at `/chat/<slug>`.
 4. For calls, give the persona a voice and an agent (next two sections).
 
 The Call button appears for personas that have a voice, but calls fail until the agent exists too.

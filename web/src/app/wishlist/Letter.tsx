@@ -92,7 +92,7 @@ export default function Letter() {
             <a className="btn btn-primary" href={SITE_URL}>
               Explore Epic Luminaries
             </a>
-            <Link className="btn btn-quiet" href="/chat/santa">
+            <Link className="btn btn-quiet" href="/">
               Call Santa again
             </Link>
           </div>

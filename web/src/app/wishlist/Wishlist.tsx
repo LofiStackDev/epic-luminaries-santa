@@ -197,7 +197,7 @@ export default function Wishlist() {
         </p>
         <p className="foot-links">
           <a href={SITE_URL}>{new URL(SITE_URL).host}</a>
-          <Link href="/chat/santa">Call Santa again</Link>
+          <Link href="/">Call Santa again</Link>
         </p>
       </footer>
     </div>
