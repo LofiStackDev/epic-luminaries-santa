@@ -36,7 +36,7 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 
 - **Repo:** https://github.com/LofiStackDev/epic-luminaries-santa, branch `main`. It is public. The history was searched
   for keys and private addresses first. The standalone design by EsamAhmed1 that was there stays on branch `design-v3`.
-- **Site:** https://epic-luminaries-santa.vercel.app, Vercel project `lofistacks-projects/epic-luminaries-santa`, behind
+- **Site:** https://santa.epicluminaries.online, Vercel project `lofistacks-projects/epic-luminaries-santa`, behind
   Vercel login.
 - **Still on the first Vercel project** (`epic-luminaries`, team Breach): the Neon database. Don't delete that project.
 - **Checked on the new site (signed in):** film, wishlist page, Santa's text chat, a refused bad address, a full signup.
@@ -44,6 +44,9 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 - **Calls:** Santa's ElevenLabs agent now uses the new site. A test call from a page on this PC, through the live agent
   and the new site, passed, and the new site hands out calls. The user then made a
   call on the new site's own page, and it worked.
+- **Address change (2026-12-23):** the site moved to `santa.epicluminaries.online` and the old `.vercel.app` address was
+  removed, so every call failed with `custom_llm generation failed`: Santa's agent still called the old address. The agent
+  now uses the new one, and a test call through the live agent and site passed.
 
 ## New UI: forest film and wishlist page (2026-12-23, at the user's request)
 

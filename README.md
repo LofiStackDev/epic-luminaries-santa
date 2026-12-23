@@ -244,7 +244,7 @@ All of them are listed in [web/.env.example](web/.env.example).
 
 ## The Vercel site
 
-https://epic-luminaries-santa.vercel.app (every link needs a login to the Vercel team). The repo is
+https://santa.epicluminaries.online (every link needs a login to the Vercel team). The repo is
 connected, so a push to `main` deploys. The root folder is `web`, and functions and the Neon database are
 in Singapore.
 
@@ -268,6 +268,11 @@ with `migrate` first. After a change to a persona's voice, greeting or language,
 its address in `VOICE_BRAIN_URL`, run `voice-secrets` with the same two arguments, and run `voice-agents`. The Neon database was created
 through the first project (`epic-luminaries`, team Breach) and is still used, so don't delete that project before
 the database has been moved.
+
+### Changing the site's address
+
+Calls stop working if the old address is removed first, because the ElevenLabs agents call the site by its address.
+Add the new address, put it in `VOICE_BRAIN_URL`, run `voice-agents`, make a test call, and only then remove the old one.
 
 ### The old voice worker
 
