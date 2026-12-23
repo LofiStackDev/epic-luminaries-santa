@@ -1,6 +1,7 @@
 import type { ChatMessage } from "../llm/gateway";
 import type { Persona } from "../personas";
 import type { RetrievedChunk } from "../rag/retrieval";
+import { BYE_SECONDS, WARN_SECONDS } from "../voice/limits";
 
 export type Channel = "text" | "voice";
 
@@ -36,6 +37,27 @@ export function formatContext(chunks: RetrievedChunk[]) {
   return `<reference_notes>\n${body}\n</reference_notes>\n\n`;
 }
 
+/** How long a call still lasts, and whether the caller can get more time after it. */
+export type TimeLeft = { seconds: number; more: boolean };
+
+const next = (more: boolean) => (more ? "that a note on their screen will let them talk longer" : "say goodbye");
+
+/** What the character should do about the end of the call; empty while there is time. */
+export function timeNote({ seconds, more }: TimeLeft): string {
+  if (seconds > WARN_SECONDS) return "";
+  if (seconds <= BYE_SECONDS) {
+    return "(The call ends in a few seconds. Reply with one warm goodbye of at most eight words. No question and nothing else.)";
+  }
+  return `(The call ends in about ${Math.round(seconds / 10) * 10} seconds. Reply in two short sentences, at most 30 words in all: first a brief answer, then tell them kindly that your time together is nearly up, and ${next(more)}. Ask no question. If you already told them that the time is nearly up, only give the brief answer.)`;
+}
+
+/** Says nothing about the caller's language. */
+const ANY_LANGUAGE = /^(?:\s|\p{P}|\p{S}|\p{N}|ok(?:ay)?|h+m+|ha|ho|lol|wow|santa)*$/iu;
+
+/** Stands in for the caller's words when the page asks for the warning itself. */
+const quietNote = (more: boolean) =>
+  `(The caller is quiet, and the call ends in under half a minute. Do not answer or repeat anything from before. Say only one short sentence, at most 20 words: tell them kindly that your time together is nearly up, and ${next(more)}. Ask no question. Speak the language the caller used last.)`;
+
 /**
  * Prompt order (for provider prefix caching):
  *   [system: global rules + persona prompt + channel rules]  <- stable prefix
@@ -48,7 +70,9 @@ export function assemble(opts: {
   channel: Channel;
   summary: string | null;
   history: ChatMessage[];
-  userMessage: string;
+  /** Null when the caller said nothing and only the time is to be mentioned. */
+  userMessage: string | null;
+  timeLeft?: TimeLeft | null;
   chunks: RetrievedChunk[];
 }): ChatMessage[] {
   const msgs: ChatMessage[] = [{ role: "system", content: systemPrompt(opts.persona, opts.channel) }];
@@ -58,8 +82,16 @@ export function assemble(opts: {
   msgs.push(...opts.history);
   const ctx = formatContext(opts.chunks);
   // Said again next to the message: after a few turns in one language, the model
-  // otherwise keeps using it when the caller switches.
-  const reminder = "(Reply in the language of the user message above, unless it asks for another one.)";
-  msgs.push({ role: "user", content: `${ctx}<user_message>\n${opts.userMessage}\n</user_message>\n${reminder}` });
+  // otherwise keeps using it when the caller switches, most of all back to English.
+  // "Ok" fits any language, so then the caller's words before it decide.
+  const spoken = [opts.userMessage ?? "", ...opts.history.filter((m) => m.role === "user").map((m) => m.content).reverse()];
+  const words = (spoken.find((w) => !ANY_LANGUAGE.test(w)) ?? spoken[0]).replace(/\s+/g, " ").slice(0, 80);
+  const reminder = `(Your reply must be in the same language as these words: "${words}". That holds even when your own last replies were in another language, because callers switch, also back to English. Only a request for another language changes it.)`;
+  const time = opts.timeLeft ? timeNote(opts.timeLeft) : "";
+  if (opts.userMessage === null) {
+    msgs.push({ role: "user", content: quietNote(opts.timeLeft?.more ?? false) });
+    return msgs;
+  }
+  msgs.push({ role: "user", content: `${ctx}<user_message>\n${opts.userMessage}\n</user_message>\n${reminder}${time && `\n${time}`}` });
   return msgs;
 }

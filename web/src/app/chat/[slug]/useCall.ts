@@ -3,7 +3,7 @@
 import { Conversation, type VoiceConversation } from "@elevenlabs/client";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { PersonaView } from "@/lib/appearance";
-import { HISTORY_CHARS, HISTORY_MAX } from "@/lib/voice/limits";
+import { HISTORY_CHARS, HISTORY_MAX, TIME_CUE, WARN_SECONDS } from "@/lib/voice/limits";
 import type { CallEnd } from "./callText";
 import type { Msg } from "./useChat";
 
@@ -17,8 +17,14 @@ type Options = {
   onEnd: (transcript: Msg[], why: CallEnd) => void;
 };
 
-type Grant = { token: string; ticket: string; seconds: number };
+/** `ahead`: how far the server's clock is ahead of ours, in ms. */
+type Grant = { token: string; ticket: string; seconds: number; ahead: number };
 type Stage = "ringing" | "live" | "more-time";
+
+// The end of a call, in seconds left. The warning takes about 8 seconds to say.
+const CUE_AT = 30; // ask for the warning, if the caller is quiet
+const CUE_ANYWAY_AT = 22; // ask for it even if there is sound on the line
+const CLOSE_AT = 5; // too late for another answer: close once nobody is being cut off
 
 /** A call that starts when the component using this mounts and ends when it unmounts. */
 export function useCall({ persona, earlier, greeting, onEnd }: Options) {
@@ -31,6 +37,8 @@ export function useCall({ persona, earlier, greeting, onEnd }: Options) {
   const call = useRef<VoiceConversation | null>(null);
   const grant = useRef<Grant | null>(null);
   const answeredAt = useRef(0);
+  const quietSince = useRef(0); // when the character last stopped talking; 0 while talking
+  const warned = useRef(false); // the caller knows, or is being told, that time is nearly up
   const extended = useRef(false);
   const mounted = useRef(false);
   const begun = useRef(false);
@@ -43,6 +51,9 @@ export function useCall({ persona, earlier, greeting, onEnd }: Options) {
 
   /** What was said on this call, in the shape and size the server takes. */
   const spoken = () => lines.slice(-HISTORY_MAX).map((l) => ({ role: l.role, content: l.content.slice(0, HISTORY_CHARS) }));
+
+  const secondsLeft = () =>
+    answeredAt.current && grant.current ? grant.current.seconds - (Date.now() - answeredAt.current) / 1000 : Infinity;
 
   /** Close the current ElevenLabs conversation and report its length. */
   const disconnect = () => {
@@ -96,7 +107,7 @@ export function useCall({ persona, earlier, greeting, onEnd }: Options) {
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
-    return body;
+    return { ...body, ahead: body.now - Date.now() };
   };
 
   const connect = async (g: Grant, resume: boolean) => {
@@ -114,10 +125,20 @@ export function useCall({ persona, earlier, greeting, onEnd }: Options) {
     const c = await Conversation.startSession({
       conversationToken: g.token,
       connectionType: "webrtc",
-      customLlmExtraBody: { history },
+      // With the end of the call the brain can keep late answers short and say so.
+      // Connecting takes a moment, so the real end is slightly later.
+      customLlmExtraBody: { history, endsAt: Date.now() + g.ahead + g.seconds * 1000, more: !resume },
       ...(firstMessage && { overrides: { agent: { firstMessage } } }),
-      onModeChange: ({ mode: m }) => setMode(m),
-      onMessage: ({ role, message }) => add(role === "user" ? "user" : "assistant", message),
+      onModeChange: ({ mode: m }) => {
+        quietSince.current = m === "speaking" ? 0 : Date.now();
+        setMode(m);
+      },
+      onMessage: ({ role, message }) => {
+        if (message === TIME_CUE) return;
+        // An answer this late comes with the warning.
+        if (role === "user" && secondsLeft() <= WARN_SECONDS) warned.current = true;
+        add(role === "user" ? "user" : "assistant", message);
+      },
       // Interrupted: keep only what was actually said aloud.
       onAgentResponseCorrection: ({ corrected_agent_response: said }) =>
         setLines((ls) => {
@@ -133,6 +154,8 @@ export function useCall({ persona, earlier, greeting, onEnd }: Options) {
     }
     call.current = c as VoiceConversation;
     answeredAt.current = Date.now();
+    warned.current = false;
+    quietSince.current = 0; // the greeting comes first
     setMuted(false);
     setLeft(g.seconds);
     setTotal(g.seconds);
@@ -140,8 +163,12 @@ export function useCall({ persona, earlier, greeting, onEnd }: Options) {
   };
 
   const start = useEffectEvent(async () => {
+    // Asked for already now, so that it is here once the microphone is.
+    const asked = Date.now();
+    const early = requestGrant();
+    early.catch(() => {}); // handled below, if the microphone is allowed
     try {
-      // Ask for the microphone first: the character greets as soon as the call
+      // The microphone before the call: the character greets as soon as the call
       // connects, so a caller still reading the prompt would miss it.
       const s = await navigator.mediaDevices.getUserMedia({ audio: true });
       s.getTracks().forEach((t) => t.stop());
@@ -150,7 +177,8 @@ export function useCall({ persona, earlier, greeting, onEnd }: Options) {
     }
     if (!mounted.current || over.current) return; // left while the prompt was open
     try {
-      await connect(await requestGrant(), false);
+      // A token doesn't last: get a new one if the prompt was open for long.
+      await connect(await (Date.now() - asked < 5 * 60_000 ? early : requestGrant()), false);
     } catch (e) {
       console.warn("Voice call:", e);
       finish("no-answer");
@@ -191,9 +219,15 @@ export function useCall({ persona, earlier, greeting, onEnd }: Options) {
 
   const tick = useEffectEvent(() => {
     if (!answeredAt.current || !grant.current) return;
-    const rest = grant.current.seconds - (Date.now() - answeredAt.current) / 1000;
+    const rest = secondsLeft();
     setLeft(Math.max(0, rest));
-    if (rest <= 0) timeUp();
+    // Between two sentences the character is quiet for a moment too.
+    const quiet = quietSince.current > 0 && Date.now() - quietSince.current > 700;
+    if (rest <= 0 || (rest <= CLOSE_AT && quiet)) return timeUp();
+    if (warned.current || !quiet || rest > CUE_AT || !call.current) return;
+    if (rest > CUE_ANYWAY_AT && call.current.getInputVolume() > 0.1) return; // the caller is talking
+    warned.current = true;
+    call.current.sendUserMessage(TIME_CUE);
   });
   useEffect(() => {
     if (stage !== "live") return;
@@ -220,6 +254,7 @@ export function useCall({ persona, earlier, greeting, onEnd }: Options) {
     say(text: string) {
       if (!live || !call.current || !text.trim()) return false;
       add("user", text.trim());
+      if (secondsLeft() <= WARN_SECONDS) warned.current = true;
       call.current.sendUserMessage(text.trim());
       return true;
     },

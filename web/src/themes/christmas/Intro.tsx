@@ -12,6 +12,8 @@ type Props = {
   /** The scrolling part of the walk, and the section it ends at. */
   story: RefObject<HTMLDivElement | null>;
   door: RefObject<HTMLElement | null>;
+  /** The visitor has gone in: stop loading what only this part shows. */
+  away: boolean;
   onCall: (name: string) => void;
   onWrite: (name: string) => void;
 };
@@ -23,7 +25,7 @@ function tidyName(raw: string): string {
 }
 
 /** Three lines on the way through the forest, then the door: who's calling? */
-export default function Intro({ persona, notice, story, door, onCall, onWrite }: Props) {
+export default function Intro({ persona, notice, story, door, away, onCall, onWrite }: Props) {
   const { name, era, hasVoice, appearance: look } = persona;
   const first = firstName(name);
   const status = look.status ?? `${first} is here`;
@@ -146,7 +148,7 @@ export default function Intro({ persona, notice, story, door, onCall, onWrite }:
         </p>
         <aside className="lum-card" aria-label={`${name}, ${look.role ?? "luminary"}`}>
           <span className="lum-holly" aria-hidden="true" />
-          <Portrait name={name} media={look.media} mode={arrived ? "wave" : "still"} className="lum-portrait" />
+          <Portrait name={name} media={look.media} mode={arrived && !away ? "wave" : "still"} className="lum-portrait" />
           <div className="lum-body">
             <p className="lum-meta">{look.role ?? "Luminary"}</p>
             <p className="lum-name">{name}</p>

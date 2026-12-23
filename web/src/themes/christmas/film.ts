@@ -2,6 +2,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import type { CodecFilm } from "./film-codec";
+import { downloadFilm, type FilmDownload } from "./film-download";
 
 // The walk from the forest to the cabin: one 20-second video that scrolling moves
 // back and forth. ScrollTrigger turns the scroll position into a place in the
@@ -29,6 +30,8 @@ export type Film = {
   playTo(place: number, ms: number): Promise<void>;
   /** Let scrolling move the film, or hold it. */
   setScrolling(on: boolean): void;
+  /** Put the download on hold, so that something more urgent gets the connection. */
+  holdDownload(on: boolean): void;
   dispose(): void;
 };
 
@@ -57,6 +60,14 @@ export function createFilm(
   const gone = new AbortController();
   const { signal } = gone;
   let objectUrl = "";
+
+  let file: FilmDownload | null = null;
+  let held = false;
+  const download = () => {
+    file = downloadFilm(`${base}-frag.mp4`);
+    file.hold(held);
+    return file;
+  };
 
   const head = { t: 0 }; // 0 to 1, where scrolling (or playTo) wants the film
   let loadedTo = 0; // seconds of film we can show
@@ -95,13 +106,11 @@ export function createFilm(
         buffer.addEventListener("error", () => reject(new Error("film data")), { once: true });
         buffer.appendBuffer(data);
       });
-    const res = await fetch(`${base}-frag.mp4`, { priority: "high", signal });
-    if (!res.ok || !res.body) throw new Error(`film: HTTP ${res.status}`);
-    const reader = res.body.getReader();
+    const film = download();
     let parts: Uint8Array[] = [];
     let size = 0;
     for (;;) {
-      const { done, value } = await reader.read();
+      const { done, value } = await film.read();
       if (value) {
         parts.push(value);
         size += value.length;
@@ -168,7 +177,7 @@ export function createFilm(
     }
     video.after(canvas);
     video.hidden = true;
-    codecFilm = createCodecFilm(canvas, `${base}-frag.mp4`, {
+    codecFilm = createCodecFilm(canvas, download(), {
       fps: FPS,
       budgetBytes: cut.w < cut.h || cut.w <= 1280 ? 110e6 : 220e6, // decoded frames kept near the playhead
       onFail: (why) => {
@@ -246,8 +255,13 @@ export function createFilm(
       if (on) lenis?.start();
       else lenis?.stop();
     },
+    holdDownload(on) {
+      held = on;
+      file?.hold(on);
+    },
     dispose() {
       gone.abort();
+      file?.stop();
       codecFilm?.dispose();
       codecFilm = null;
       canvas.remove();

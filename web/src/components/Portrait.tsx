@@ -11,6 +11,24 @@ function Clip({ src, poster, running, shown }: { src: string; poster?: string; r
   const b = useRef<HTMLVideoElement>(null);
   const front = useRef(0);
 
+  // Load the clip once: the second copy waits until the first has it, and then comes
+  // from the browser's cache. A clip that is taken away stops loading at once.
+  useEffect(() => {
+    const [first, second] = [a.current!, b.current!];
+    const follow = () => {
+      second.src = src;
+    };
+    first.addEventListener("canplaythrough", follow, { once: true });
+    first.src = src;
+    return () => {
+      first.removeEventListener("canplaythrough", follow);
+      for (const v of [first, second]) {
+        v.removeAttribute("src");
+        v.load();
+      }
+    };
+  }, [src]);
+
   useEffect(() => {
     const videos = [a.current!, b.current!];
     if (!running || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -23,6 +41,7 @@ function Clip({ src, poster, running, shown }: { src: string; poster?: string; r
       const cur = videos[front.current];
       if (!swap && cur.duration && cur.currentTime >= cur.duration - FADE_S - 0.05) {
         const next = videos[1 - front.current];
+        if (!next.src) next.src = src; // the browser never said it had the first copy
         next.currentTime = 0;
         play(next);
         next.style.opacity = "1";
@@ -44,7 +63,7 @@ function Clip({ src, poster, running, shown }: { src: string; poster?: string; r
     };
   }, [running, src]);
 
-  const common = { src, muted: true, playsInline: true, preload: "auto", tabIndex: -1 } as const;
+  const common = { muted: true, playsInline: true, preload: "auto", tabIndex: -1 } as const;
   return (
     <div className="clip-box" style={{ opacity: shown ? 1 : 0 }}>
       <video ref={a} {...common} poster={poster} />

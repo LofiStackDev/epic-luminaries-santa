@@ -54,7 +54,7 @@ export async function POST(req: Request) {
     });
     after(syncSheetQuietly); // sends anything an earlier copy missed
     const ticket = makeTicket({ callId: randomUUID(), slug, part: 1, at: Date.now() });
-    return Response.json({ token, ticket, seconds: CALL_SECONDS }, { status: 201 });
+    return Response.json({ token, ticket, seconds: CALL_SECONDS, now: Date.now() }, { status: 201 });
   }
 
   const call = readTicket(body.ticket);
@@ -77,5 +77,5 @@ export async function POST(req: Request) {
     await syncSheetQuietly();
   });
   const ticket = makeTicket({ ...call, part: 2, at: Date.now() });
-  return Response.json({ token, ticket, seconds: CALL_SECONDS }, { status: 201 });
+  return Response.json({ token, ticket, seconds: CALL_SECONDS, now: Date.now() }, { status: 201 });
 }

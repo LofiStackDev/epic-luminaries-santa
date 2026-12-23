@@ -20,12 +20,14 @@ export default function VoiceCall({ persona, earlier, onEnd }: Props) {
   const call = useCall({ persona, earlier, onEnd });
   const [typed, setTyped] = useState("");
   const first = firstName(persona.name);
+  // The clips wait for the call to connect: while it rings they would only slow it down.
+  const met = call.live || !!call.theirs;
 
   return (
     <main className="call" data-live={call.state} aria-label={`Call with ${persona.name}`}>
       <div className="call-stage">
         <div className="portrait-ring">
-          <Portrait name={persona.name} media={persona.appearance.media} mode="live" talking={call.talking} className="portrait-large" />
+          <Portrait name={persona.name} media={persona.appearance.media} mode={met ? "live" : "still"} talking={call.talking} className="portrait-large" />
         </div>
         <p className="call-meta">
           <span className="state" role="status">

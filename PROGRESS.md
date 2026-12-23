@@ -50,7 +50,17 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 - **Error check (2026-12-23):** fixed the main-site links (`epicluminaries.vercel.app` returned 404, now
   `epicluminaries.online`), the cost and debug data that visitors could see in the text chat, HTTP 500 on malformed chat
   requests (now 400), and the database SSL warning that Vercel logged as an error. Checked locally on a production build:
-  text chat at two widths, bad requests, one call. Not retested: two more minutes for an email address, and a real signup.
+  text chat at two widths, bad requests, one call. Then on the live site: a call with two more minutes, and a signup.
+- **Faster call start (2026-12-24):** on a slow connection a call took 18 to 22 s to connect. The request for the call waited
+  behind the film (12 MB) and Santa's clips, and the call code (0.7 MB) only loaded after the knock. Now the code loads
+  with the page, the film's download goes on hold from the knock until the call connects (`film-download.ts`), the clips
+  load once and only after that, and the call is requested while the microphone prompt is open.
+- **The end of a call (2026-12-24, at the user's request):** Santa was cut off mid-sentence at 2:00. Each question now carries
+  the time left: under 40 s he answers briefly and says the time is nearly up (in the first part also that a note on the
+  screen gives more), under 20 s he only says goodbye. If the caller is quiet, the page asks for the warning at 30 s
+  (`TIME_CUE`, never shown). In the last 5 s the call closes as soon as he has stopped talking. The 2:00 limit is unchanged.
+- **Back to English:** after a Spanish turn he answered English questions in Spanish (0 of 5 right in two of three cases). The
+  reminder next to the message now quotes the caller's words; 25 of 25 right across English, Spanish and Bengali.
 
 ## New UI: forest film and wishlist page (2026-12-23, at the user's request)
 

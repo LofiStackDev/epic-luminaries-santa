@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { clock, STATE_LABEL, type CallEnd } from "@/app/chat/[slug]/callText";
 import MoreTime from "@/app/chat/[slug]/MoreTime";
 import { useCall } from "@/app/chat/[slug]/useCall";
@@ -13,13 +13,20 @@ type Props = {
   persona: PersonaView;
   earlier: Msg[];
   greeting?: string;
+  onConnected: () => void;
   onEnd: (transcript: Msg[], why: CallEnd) => void;
 };
 
-export default function Call({ persona, earlier, greeting, onEnd }: Props) {
+export default function Call({ persona, earlier, greeting, onConnected, onEnd }: Props) {
   const call = useCall({ persona, earlier, greeting, onEnd });
   const [typed, setTyped] = useState("");
   const first = firstName(persona.name);
+  const connected = useEffectEvent(onConnected);
+  useEffect(() => {
+    if (call.live) connected();
+  }, [call.live]);
+  // The clips wait for the call to connect: while it rings they would only slow it down.
+  const met = call.live || !!call.theirs;
   const low = call.live && call.left <= 20;
 
   return (
@@ -36,7 +43,7 @@ export default function Call({ persona, earlier, greeting, onEnd }: Props) {
             style={{ strokeDashoffset: call.live ? 100 - (call.left / call.total) * 100 : 0 }}
           />
         </svg>
-        <Portrait name={persona.name} media={persona.appearance.media} mode="live" talking={call.talking} className="orb" />
+        <Portrait name={persona.name} media={persona.appearance.media} mode={met ? "live" : "still"} talking={call.talking} className="orb" />
         <svg className="bow" viewBox="0 0 120 60" aria-hidden="true">
           <path d="M60 30 C 40 6, 8 4, 6 22 C 4 38, 34 40, 60 30 Z" fill="#c8102e" />
           <path d="M60 30 C 80 6, 112 4, 114 22 C 116 38, 86 40, 60 30 Z" fill="#c8102e" />

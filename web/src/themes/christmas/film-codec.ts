@@ -1,4 +1,5 @@
 import { createFile, DataStream, Endianness, MP4BoxBuffer } from "mp4box";
+import type { FilmDownload } from "./film-download";
 
 // Frame-accurate playback of the film: WebCodecs decodes it and draws each frame to a <canvas>, so
 // every screen refresh shows exactly the frame for the scroll position. A <video> has to seek for
@@ -36,7 +37,7 @@ export async function codecSupported(codec: string, codedWidth: number, codedHei
 
 export function createCodecFilm(
   canvas: HTMLCanvasElement,
-  url: string,
+  file: FilmDownload,
   o: { fps: number; budgetBytes: number; onFail: (why: unknown) => void },
 ): CodecFilm {
   // transparent until the first frame, so the poster behind it (CSS background) shows meanwhile
@@ -138,13 +139,10 @@ export function createCodecFilm(
     return undefined;
   }
   (async () => {
-    const res = await fetch(url, { priority: "high" } as RequestInit);
-    if (!res.ok || !res.body) throw new Error("film " + res.status);
-    const reader = res.body.getReader();
     let at = 0;
     for (;;) {
-      const { done, value } = await reader.read();
-      if (dead) return void reader.cancel();
+      const { done, value } = await file.read();
+      if (dead) return;
       if (done) break;
       const ab = value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength) as ArrayBuffer;
       mp4.appendBuffer(MP4BoxBuffer.fromArrayBuffer(ab, at));
@@ -355,6 +353,7 @@ export function createCodecFilm(
 
   function dispose() {
     dead = true;
+    file.stop();
     ro.disconnect();
     for (const img of cache.values()) img.close();
     cache.clear();

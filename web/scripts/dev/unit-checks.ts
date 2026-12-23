@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { retrievalGate } from "../../src/lib/rag/retrieval";
 import { foldCount, toTurns, cleanMessages } from "../../src/lib/brain/history";
 import { parseModel } from "../../src/lib/brain/brain";
+import { assemble, timeNote } from "../../src/lib/brain/prompt";
+import type { Persona } from "../../src/lib/personas";
 import { estimateCost, parseUsage } from "../../src/lib/llm/cost";
 
 const skip = ["hi", "Hi Santa!", "hello there santa", "thank you so much!", "thanks santa", "ok", "lol", "bye!", "Merry Christmas!", "how are you?", "Ho ho ho!", "cool"];
@@ -50,4 +52,24 @@ assert.equal(
   estimateCost({ input: 0.1, cached_input: 0.01, cache_write: 0.125, output: 0.5 }, { ...u, cacheWriteTokens: 1_000_000 }).usd,
   0.125,
 );
+
+// The end of a call: nothing while there is time, then the warning, then only goodbye.
+assert.equal(timeNote({ seconds: 90, more: true }), "");
+assert.match(timeNote({ seconds: 35, more: true }), /nearly up.*note on their screen/);
+assert.match(timeNote({ seconds: 35, more: false }), /nearly up.*say goodbye/);
+assert.match(timeNote({ seconds: 12, more: true }), /at most eight words/);
+const ask = (userMessage: string | null, seconds?: number) =>
+  assemble({
+    persona: { system_prompt: "p" } as Persona, channel: "voice", summary: null, history: [{ role: "user", content: "¿Qué tal?" }], chunks: [],
+    userMessage, timeLeft: seconds === undefined ? null : { seconds, more: true },
+  }).at(-1)!.content;
+assert.doesNotMatch(ask("hi"), /call ends/);
+assert.match(ask("hi", 30), /<user_message>\nhi\n[^]*call ends/);
+assert.match(ask("Hola"), /these words: "Hola"/);
+assert.match(ask("Ok, ok!"), /these words: "¿Qué tal\?"/);
+assert.match(ask("Hohoho hahaha hmm"), /these words: "¿Qué tal\?"/);
+const started = Date.now();
+for (const w of ["ho", "ha", "hm", "h", "ok"]) ask(w.repeat(2000) + "x"); // must not take forever
+assert.ok(Date.now() - started < 200);
+assert.match(ask(null, 28), /caller is quiet[^]*note on their screen/);
 console.log("all unit checks passed");

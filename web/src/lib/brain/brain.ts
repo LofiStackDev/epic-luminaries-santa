@@ -11,6 +11,7 @@ import { db } from "../db";
 import { streamChat, type ChatResult, type StreamEvent } from "../llm/gateway";
 import { getPersona, type Persona } from "../personas";
 import { hybridSearch, retrievalGate, type RetrievedChunk } from "../rag/retrieval";
+import { TIME_CUE } from "../voice/limits";
 import { cleanMessages, earlierMessages, windowHistory, type WindowResult } from "./history";
 import { assemble, type Channel } from "./prompt";
 
@@ -69,9 +70,10 @@ type BrainRequest = {
   max_tokens?: number;
   max_completion_tokens?: number;
   debug?: boolean;
-  /** Sent with every voice request: the page's conversation before this call. */
+  /** Sent with every voice request: the page's conversation before this call, when
+   *  the call ends (our clock, in ms), and whether more time can follow. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  elevenlabs_extra_body?: { history?: any };
+  elevenlabs_extra_body?: { history?: any; endsAt?: unknown; more?: unknown };
 };
 
 async function logUsage(rows: {
@@ -110,14 +112,17 @@ export async function runBrain(body: BrainRequest): Promise<Response> {
   if (!persona) throw new BrainError(404, `Unknown persona "${slug}"`, "model_not_found");
 
   const earlier = channel === "voice" ? earlierMessages(body.elevenlabs_extra_body?.history) : [];
-  const msgs = [...earlier, ...cleanMessages(body.messages)];
-  const last = msgs[msgs.length - 1];
+  const said = [...earlier, ...cleanMessages(body.messages)];
+  const last = said[said.length - 1];
   if (!last || last.role !== "user") throw new BrainError(400, "The last message must be a non-empty user message");
-  const prior = msgs.slice(0, -1);
+  const quiet = channel === "voice" && last.content === TIME_CUE;
+  const prior = said.slice(0, -1).filter((m) => m.content !== TIME_CUE);
+  const endsAt = channel === "voice" ? Number(body.elevenlabs_extra_body?.endsAt) : NaN;
+  const timeLeft = endsAt > 0 ? { seconds: (endsAt - Date.now()) / 1000, more: body.elevenlabs_extra_body?.more === true } : null;
   const userMessage = last.content.slice(0, 4000);
 
   // Retrieval gate + retrieval and history windowing run in parallel.
-  const gate = retrievalGate(userMessage);
+  const gate = quiet ? { retrieve: false, reason: "time_check" } : retrievalGate(userMessage);
   const t0 = Date.now();
   const retrievalP: Promise<{ chunks: RetrievedChunk[]; embedCostUsd: number; embedTokens: number; error?: string }> =
     gate.retrieve
@@ -150,7 +155,8 @@ export async function runBrain(body: BrainRequest): Promise<Response> {
     channel,
     summary: history.summary,
     history: history.verbatim,
-    userMessage,
+    userMessage: quiet ? null : userMessage,
+    timeLeft,
     chunks: retrieval.chunks,
   });
 

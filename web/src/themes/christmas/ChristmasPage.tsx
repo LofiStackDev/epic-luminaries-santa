@@ -16,7 +16,8 @@ import Intro from "./Intro";
 import "./base.css";
 import "./film.css";
 
-const Call = dynamic(() => import("./Call"), { ssr: false });
+const loadCall = () => import("./Call");
+const Call = dynamic(loadCall, { ssr: false });
 const Music = dynamic(() => import("./Music"), { ssr: false });
 
 type Phase = "intro" | "entering" | "call" | "chat" | "leaving";
@@ -44,12 +45,14 @@ export default function ChristmasPage({ persona }: { persona: PersonaView }) {
         film.current = createFilm(video.current!, { story: story.current!, end: door.current!, onInside: setInside });
       })
       .catch((e) => console.warn("Film:", e)); // the first picture stays
+    // Most visitors call: have the code (0.7 MB) here by the time they knock.
+    if (persona.hasVoice) loadCall().catch(() => {}); // tried again with the call
     return () => {
       left = true;
       film.current?.dispose();
       film.current = null;
     };
-  }, []);
+  }, [persona.hasVoice]);
 
   // Only the walk scrolls. The call and the chat fill the screen.
   useEffect(() => {
@@ -71,6 +74,8 @@ export default function ChristmasPage({ persona }: { persona: PersonaView }) {
   const call = async () => {
     setNotice(null);
     setPhase("entering");
+    // Until the call connects it has the connection to itself.
+    film.current?.holdDownload(true);
     await Promise.all([film.current?.playTo(1, 900), new Promise((r) => setTimeout(r, 650))]);
     setPhase("call");
   };
@@ -81,6 +86,7 @@ export default function ChristmasPage({ persona }: { persona: PersonaView }) {
   };
 
   const callEnded = (transcript: Msg[], why: CallEnd) => {
+    film.current?.holdDownload(false); // it may never have connected
     if (transcript.length) chat.addTranscript(transcript);
     if (callFailed(why)) {
       // Back to where the visitor was, with the reason. What was said is kept.
@@ -107,6 +113,7 @@ export default function ChristmasPage({ persona }: { persona: PersonaView }) {
           notice={notice}
           story={story}
           door={door}
+          away={phase !== "intro"}
           onCall={(name) => {
             meet(name);
             void call();
@@ -119,7 +126,13 @@ export default function ChristmasPage({ persona }: { persona: PersonaView }) {
       </main>
 
       {phase === "call" && (
-        <Call persona={persona} earlier={chat.earlier} greeting={chat.started ? undefined : greeting} onEnd={callEnded} />
+        <Call
+          persona={persona}
+          earlier={chat.earlier}
+          greeting={chat.started ? undefined : greeting}
+          onConnected={() => film.current?.holdDownload(false)}
+          onEnd={callEnded}
+        />
       )}
       {phase === "chat" && (
         <div className="lum chat-room">
