@@ -140,7 +140,9 @@ export default function ChristmasPage({ persona }: { persona: PersonaView }) {
         />
       )}
       {phase === "chat" && (
-        <div className="lum chat-room">
+        // data-lenis-prevent: Lenis is stopped while the walk is hidden, and would otherwise swallow the
+        // wheel here too, so the conversation couldn't be scrolled back
+        <div className="lum chat-room" data-lenis-prevent>
           <Conversation
             persona={persona}
             chat={chat}

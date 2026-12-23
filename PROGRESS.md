@@ -145,6 +145,15 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
   visit (seen on the page player with the CPU slowed 4x). Phones draw the canvas at 1.5x pixel density at most.
   The root layout no longer preloads Space Grotesk and Instrument Serif (unused until a chat opens). `?hud` shows
   which player and copy play, and how often a frame is late.
+- **Typed chat scrolls back on computers; easier to read on both pages (2026-12-24, at the user's request):**
+  - Lenis is stopped while the chat or call covers the walk, and a stopped Lenis swallows every wheel event, so the
+    conversation couldn't be scrolled back with a mouse or trackpad. The chat room and the call carry
+    `data-lenis-prevent` (Lenis's own way to let an element scroll by itself). Phones were not affected.
+  - Page one: "Rather type? Write to Santa" is a button on a dark plate with a gold hairline (the notice's look), and
+    the small print sits on a quiet dark plate at 14 px, so the film behind can't wash them out; the invitation
+    has a soft shadow over the tree's lights.
+  - Wishlist: small labels at 12 to 13 px and full strength, footer note at 14 px, its two links as buttons, the
+    snow at half strength behind the words and a soft shadow on text set on the red.
 - **Measuring hooks:** `?filmqa` exposes the frame wanted and the frame shown; nothing extra without it.
 - **Not tested on a real phone.** The canvas path needs WebCodecs: Chrome and Edge, Safari 16.4 and later, Firefox on
   desktop. Others use the video.

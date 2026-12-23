@@ -138,14 +138,18 @@ export default function Intro({ persona, notice, story, door, away, onCall, onWr
           )}
           {hasVoice && (
             <button type="button" className="btn-text" onClick={() => onWrite(tidyName(typed))} data-no-music>
-              Rather type? Write to {first}
+              <Icon name="send" />
+              <span>Rather type? Write to {first}</span>
             </button>
           )}
         </div>
-        {hasVoice && <p className="fine">Free, {mins === 2 ? "two" : mins} minutes, with your microphone on.</p>}
-        <p className="fine fine-safe">
-          {look.note ?? `${first} is an AI character made by Epic Luminaries. Please don't share personal details.`}
-        </p>
+        {/* on a dark plate of its own, so it reads over any frame of the film */}
+        <div className="fine-box">
+          {hasVoice && <p className="fine">Free, {mins === 2 ? "two" : mins} minutes, with your microphone on.</p>}
+          <p className="fine fine-safe">
+            {look.note ?? `${first} is an AI character made by Epic Luminaries. Please don't share personal details.`}
+          </p>
+        </div>
         <aside className="lum-card" aria-label={`${name}, ${look.role ?? "luminary"}`}>
           <span className="lum-holly" aria-hidden="true" />
           <Portrait name={name} media={look.media} mode={arrived && !away ? "wave" : "still"} className="lum-portrait" />

@@ -30,7 +30,13 @@ export default function Call({ persona, earlier, greeting, onConnected, onEnd }:
   const low = call.live && call.left <= 20;
 
   return (
-    <main className={`call${low ? " low" : ""}`} data-live={call.state} aria-label={`Call with ${persona.name}`}>
+    // data-lenis-prevent: the captions scroll; Lenis, stopped during the call, would swallow the wheel
+    <main
+      className={`call${low ? " low" : ""}`}
+      data-live={call.state}
+      aria-label={`Call with ${persona.name}`}
+      data-lenis-prevent
+    >
       <div className="orb-stage">
         <svg className="timer-ring" viewBox="0 0 100 100" aria-hidden="true">
           <circle className="ring-track" cx="50" cy="50" r="48" />
