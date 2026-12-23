@@ -268,7 +268,8 @@
   transition: transform 0.3s;
 }
 
-:where(.xmas) .sound[aria-pressed='true'] .sound-bars i {
+/* the bars move only while the music really plays */
+:where(.xmas) .sound[data-sounding='true'] .sound-bars i {
   animation: eq 0.9s ease-in-out infinite;
 }
 
@@ -285,10 +286,18 @@
 }
 
 /* film.ts sets xmas-moving while the page scrolls: the little loops pause until it stops */
-html.xmas-moving :where(.xmas) .sound[aria-pressed] .sound-bars i,
+html.xmas-moving :where(.xmas) .sound[data-sounding] .sound-bars i,
 html.xmas-moving :where(.xmas) .live-dot::after,
 html.xmas-moving :where(.xmas) .beat-hint span {
   animation-play-state: paused;
+}
+
+/* Music.tsx: on phones, takes the first swipe so that it can start the music (see there) */
+:where(.xmas) .music-catch {
+  position: fixed;
+  inset: 0;
+  z-index: 20; /* over the walk, under the top bar */
+  touch-action: none;
 }
 
 @keyframes eq {

@@ -33,7 +33,7 @@ export type Jingle = {
 };
 
 /** Browsers allow sound only after a tap or key press; play() before that waits. */
-export function createJingle(): Jingle {
+export function createJingle(onChange?: (playing: boolean) => void): Jingle {
   const ctx = new AudioContext();
   const master = ctx.createGain();
   master.gain.value = 0.0001;
@@ -107,12 +107,14 @@ export function createJingle(): Jingle {
     nextTime = loopStart + events[0].t * BEAT;
     schedule();
     timer = setInterval(schedule, 100);
+    onChange?.(true);
   };
   const pause = (fadeMs = 400) => {
     wanted = false;
     if (!playing) return;
     playing = false;
     clearInterval(timer);
+    onChange?.(false);
     const now = ctx.currentTime;
     master.gain.cancelScheduledValues(now);
     master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), now);
@@ -121,14 +123,27 @@ export function createJingle(): Jingle {
       if (!playing && !disposed) ctx.suspend();
     }, fadeMs + 50);
   };
+  // If the system stops the sound (a call, another app), the next tap starts it again.
+  ctx.addEventListener("statechange", () => {
+    if (ctx.state === "running" || !playing) return;
+    playing = false;
+    clearInterval(timer);
+    onChange?.(false);
+  });
   return {
     play() {
       wanted = true;
+      // Safari opens the sound output in a tap only once something plays in it: a silent sample does.
+      const unlock = ctx.createBufferSource();
+      unlock.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+      unlock.connect(ctx.destination);
+      unlock.start(0);
       if (ctx.state === "running") begin();
       else ctx.resume().then(begin, () => {});
     },
     pause,
-    isPlaying: () => playing,
+    // playing only while the context really runs: Safari can report a context it never started
+    isPlaying: () => playing && ctx.state === "running",
     dispose() {
       pause(500);
       setTimeout(() => {
