@@ -1,7 +1,8 @@
 // POST /api/chat  { slug, messages }
 // Public endpoint for the browser chat UI. The browser must never hold
 // BRAIN_API_KEY, so this route runs the SAME brain pipeline server-side
-// (in-process, no extra HTTP hop) with channel "text" and debug info on.
+// (in-process, no extra HTTP hop) with channel "text". Debug info (sources, model,
+// cost) is for development only: visitors must not see it.
 import { rateLimited } from "@/lib/auth";
 import { errorResponse, runBrain } from "@/lib/brain/brain";
 
@@ -12,7 +13,7 @@ export async function POST(req: Request) {
     return Response.json({ error: { message: "Too many requests, slow down a little." } }, { status: 429 });
   }
   try {
-    const { slug, messages } = await req.json();
+    const { slug, messages } = (await req.json().catch(() => null)) ?? {};
     if (!Array.isArray(messages) || messages.length > 200) {
       return Response.json({ error: { message: "messages must be an array (max 200)" } }, { status: 400 });
     }
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
       messages,
       stream: true,
       stream_options: { include_usage: true },
-      debug: true,
+      debug: process.env.NODE_ENV === "development",
     });
   } catch (e) {
     return errorResponse(e);

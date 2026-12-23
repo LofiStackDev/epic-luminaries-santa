@@ -47,6 +47,10 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 - **Address change (2026-12-23):** the site moved to `santa.epicluminaries.online` and the old `.vercel.app` address was
   removed, so every call failed with `custom_llm generation failed`: Santa's agent still called the old address. The agent
   now uses the new one, and a test call through the live agent and site passed.
+- **Error check (2026-12-23):** fixed the main-site links (`epicluminaries.vercel.app` returned 404, now
+  `epicluminaries.online`), the cost and debug data that visitors could see in the text chat, HTTP 500 on malformed chat
+  requests (now 400), and the database SSL warning that Vercel logged as an error. Checked locally on a production build:
+  text chat at two widths, bad requests, one call. Not retested: two more minutes for an email address, and a real signup.
 
 ## New UI: forest film and wishlist page (2026-12-23, at the user's request)
 
@@ -130,7 +134,7 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 - **History:** stateless brain; clients send the full conversation. 8 turns kept verbatim; older turns are folded into the summary in blocks of 4 (so 8-11 verbatim turns), keyed by a hash of the folded turns and cached in `conversation_summaries`. A summary call happens at most once per 4 turns and keeps the prompt prefix stable between folds.
 - **Memory between calls:** lasts until the page is closed or reloaded. When a call starts, the page sends its earlier messages (typed chat and calls, at most 60 of 1,000 characters each) straight to the voice worker on the LiveKit text topic `luminary.history`; the worker puts them in front of the new call. No database row is written for this. However, any conversation of 12 or more turns gets a summary stored in `conversation_summaries`, which may include a first name and has no expiry; carrying calls over makes that more common.
   - Tested 2026-12-23 in the local app with silent stand-ins for ElevenLabs: name recalled in the next call, typed chat recalled in a call, name recalled from 14 turns back (first text after 1.8 s), and forgotten after a reload. Not yet tested in a real spoken call.
-- **Chat UI auth:** the browser never holds `BRAIN_API_KEY`. `/api/chat` runs the same `runBrain()` pipeline in-process with debug on. The voice agent calls the HTTP brain endpoint with the bearer key. Simple per-IP rate limit on `/api/chat` (in-memory; replace for production).
+- **Chat UI auth:** the browser never holds `BRAIN_API_KEY`. `/api/chat` runs the same `runBrain()` pipeline in-process, with debug on in development only. The voice agent calls the HTTP brain endpoint with the bearer key. Simple per-IP rate limit on `/api/chat` (in-memory; replace for production).
 - **Debug data:** returned in the final SSE usage chunk as `luminary_debug` (only when `debug: true`; standard clients ignore it).
 - **Voice:**
   - LiveKit Agents 1.9.6 (`AgentServer` + `@server.rtc_session`, `TurnHandlingOptions`, built-in `inference.TurnDetector()`), Silero VAD prewarmed.

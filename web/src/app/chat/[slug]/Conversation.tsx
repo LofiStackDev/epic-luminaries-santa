@@ -45,9 +45,11 @@ export default function Conversation({ persona, chat, notice, onAsk, onCall }: P
           <h1 className="lum-name">{persona.name}</h1>
           <p className="lum-epithet">{look.epithet ?? persona.era}</p>
         </div>
-        <span className="cost" title="Estimated cost of the text replies so far">
-          ${cost.toFixed(5)}
-        </span>
+        {messages.some((m) => m.debug) && (
+          <span className="cost" title="Estimated cost of the text replies so far">
+            ${cost.toFixed(5)}
+          </span>
+        )}
         {persona.hasVoice && (
           <button type="button" className="btn-mic" onClick={onCall} disabled={busy}>
             <Icon name="phone" />

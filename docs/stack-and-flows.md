@@ -148,14 +148,14 @@ sequenceDiagram
   O-->>R: answer, word by word
   R-->>B: answer, word by word (SSE)
   R->>P: log tokens and cost
-  R-->>B: debug details: passages, tokens, cost
+  R-->>B: debug details in development: passages, tokens, cost
 ```
 
 - The browser sends the whole conversation each time; the server keeps no session. The transcript lives only
   in the open page and is gone after a reload.
 - The browser never holds the brain's key. `/api/chat` runs the brain inside the web app instead of calling it
   over the network.
-- The debug details fill the panel under each answer: which passages were used, the timings and the cost.
+- In development only, a panel under each answer shows which passages were used, the timings and the cost.
 
 ## Flow 2: inside the brain
 

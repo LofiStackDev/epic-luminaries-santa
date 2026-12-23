@@ -152,7 +152,8 @@
 .lum .talk-head { display: flex; align-items: center; gap: 16px; }
 .lum .portrait-small { width: 64px; flex: none; border-radius: 50%; box-shadow: 0 0 0 2px var(--accent); }
 .lum .portrait-small img, .lum .portrait-small video { transform: scale(1.7); transform-origin: 48% 20%; }
-.lum .talk-head .btn-mic { height: 44px; padding: 0 20px; }
+.lum .talk-head .btn-mic { height: 44px; margin-left: auto; padding: 0 20px; }
+.lum .cost + .btn-mic { margin-left: 0; }
 .lum .cost { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--text-3); }
 .lum .talk-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 4px 8px 8px 0; scrollbar-color: var(--line-strong) transparent; }
 .lum .talk > .type-form { flex: none; }
