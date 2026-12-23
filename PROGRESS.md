@@ -61,6 +61,11 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
   (`TIME_CUE`, never shown). In the last 5 s the call closes as soon as he has stopped talking. The 2:00 limit is unchanged.
 - **Back to English:** after a Spanish turn he answered English questions in Spanish (0 of 5 right in two of three cases). The
   reminder next to the message now quotes the caller's words; 25 of 25 right across English, Spanish and Bengali.
+- **Santa's personality (2026-12-24, at the user's request):** first person only, an excited reaction first, one small story
+  instead of a list of facts, and a specific question back. "Ho ho ho" is now rare. Gift wishes get a joke and no promise,
+  never a "maybe". Running jokes about Mrs. Claus, Pip, Tansy, Bramble and Figgy are in `persona.json`; more are in
+  `09-mrs-claus-and-the-elves.md` (made up for this Santa, not folklore). Sad or frightened visitors get no jokes, and no
+  question asks who or where a visitor is. New greeting. To go live: `ingest -- santa`, then `voice-agents santa`.
 
 ## New UI: forest film and wishlist page (2026-12-23, at the user's request)
 
