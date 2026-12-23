@@ -25,7 +25,12 @@ for (let b = 0; b < LOOP_BEATS - 4; b += 0.5) events.push({ t: b, bell: b % 1 ==
 events.sort((a, b) => a.t - b.t);
 
 
-export type Jingle = { play: () => void; pause: (fadeMs?: number) => void; dispose: () => void };
+export type Jingle = {
+  play: () => void;
+  pause: (fadeMs?: number) => void;
+  dispose: () => void;
+  isPlaying: () => boolean;
+};
 
 /** Browsers allow sound only after a tap or key press; play() before that waits. */
 export function createJingle(): Jingle {
@@ -123,6 +128,7 @@ export function createJingle(): Jingle {
       else ctx.resume().then(begin, () => {});
     },
     pause,
+    isPlaying: () => playing,
     dispose() {
       pause(500);
       setTimeout(() => {

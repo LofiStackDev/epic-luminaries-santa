@@ -90,6 +90,9 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
   - Tablet and desktop: 0.3 to 0.4 frames behind vs 1.5 to 1.8.
   - The rewind when the call ends: at most 27 to 30 frames behind vs 158 to 193.
   - On a cold load at 8 Mbps the phone film moves from the first scroll.
+- **Phone film made lighter (2026-12-24, at the user's request, phones still felt laggy):** the phone cut is now
+  720x1560, CRF 28, a keyframe every 12 frames: 4.9 MB instead of 14 MB, so on mobile data it arrives about 3 times
+  sooner, and each frame takes 30% less work to decode and draw. Side by side at phone size it looks the same.
 - **Measuring hooks:** `?filmqa` exposes the frame wanted and the frame shown; nothing extra without it.
 - **Not tested on a real phone.** The canvas path needs WebCodecs: Chrome and Edge, Safari 16.4 and later, Firefox on
   desktop. Others use the video.

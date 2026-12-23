@@ -35,13 +35,13 @@ export type Film = {
 type MediaSourceClass = typeof MediaSource;
 
 /**
- * The cut for this screen. Phones and portrait tablets get a tall cut (864x1872, about the shape of
+ * The cut for this screen. Phones and portrait tablets get a tall cut (720x1560, about the shape of
  * a phone screen) in which the film is zoomed out to show 56% of its width, with a soft blurred
  * extension above and below; cover-fit then trims only those bands, never the film's sides.
  */
 function pickCut() {
   const { innerWidth: w, innerHeight: h } = window;
-  if (w / h < 0.8) return { base: `${DIR}/cabin-phone`, avc: "avc1.640028", w: 864, h: 1872 };
+  if (w / h < 0.8) return { base: `${DIR}/cabin-phone`, avc: "avc1.640028", w: 720, h: 1560 };
   if (w < 760 || Math.min(w, h) < 600) return { base: `${DIR}/cabin-1280`, avc: "avc1.640020", w: 1280, h: 720 };
   return { base: `${DIR}/cabin-1600`, avc: "avc1.640028", w: 1600, h: 900 };
 }

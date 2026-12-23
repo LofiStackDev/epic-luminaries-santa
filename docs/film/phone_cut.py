@@ -5,9 +5,10 @@ same picture fills above and below, feathered so the join can't be seen. Because
 tall as a phone screen, the browser's cover-fit trims only the blurred bands on shorter phones,
 never the sides of the film.
 usage: python phone_cut.py SRC_DIR OUT_DIR 0.56 0.47      (SRC_DIR: the film as 1920x1080 frames f_0001.png...)
-then:  ffmpeg -framerate 36 -i OUT_DIR/f_%04d.jpg -c:v libx264 -profile:v high -preset slow -crf 24 -g 6 -keyint_min 6 -bf 0
-         -sc_threshold 0 -x264-params open-gop=0:aq-mode=3 -pix_fmt yuv420p -an -movflags +faststart cabin-phone.mp4
+then:  ffmpeg -framerate 36 -i OUT_DIR/f_%04d.jpg -vf scale=720:1560:flags=lanczos -c:v libx264 -profile:v high -preset slow
+         -crf 28 -g 12 -bf 0 -sc_threshold 0 -x264-params open-gop=0:aq-mode=3 -pix_fmt yuv420p -an -movflags +faststart cabin-phone.mp4
        ffmpeg -i cabin-phone.mp4 -c copy -movflags frag_keyframe+empty_moov+default_base_moof cabin-phone-frag.mp4
+       (720x1560 is what the site uses: 4.9 MB, and on a phone screen it looks the same as 864x1872 at 14 MB.)
 """
 import os, sys
 import numpy as np
