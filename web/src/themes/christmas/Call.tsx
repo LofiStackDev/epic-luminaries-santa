@@ -75,7 +75,6 @@ export default function Call({ persona, earlier, greeting, onConnected, onEnd }:
         <p className="cap-santa" dir="auto" data-long={(call.theirs?.length ?? 0) > 150}>
           {call.theirs}
         </p>
-        <p className="cap-you" dir="auto">{call.yours}</p>
       </div>
 
       <div className="controls">

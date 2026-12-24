@@ -44,7 +44,6 @@ export default function VoiceCall({ persona, earlier, onEnd }: Props) {
       <div className="captions" aria-live="polite">
         <div>
           <p className="caption-them" dir="auto">{call.theirs}</p>
-          <p className="caption-you" dir="auto">{call.yours}</p>
         </div>
       </div>
 

@@ -219,19 +219,6 @@ html:has(.xmas-film) {
   font-weight: 500;
 }
 
-:where(.xmas-film) .cap-you {
-  font-family: var(--f-body);
-}
-
-:where(.xmas-film) .cap-you {
-  color: var(--ink-2);
-}
-
-:where(.xmas-film) .cap-you:not(:empty)::before {
-  content: 'You: ';
-  color: var(--gold);
-}
-
 :where(.xmas-film) .controls {
   display: flex;
   flex-wrap: wrap;
@@ -811,15 +798,6 @@ html.xmas-locked body {
   font-size: 1em;
   line-height: 1.3;
   text-shadow: 0 2px 16px rgba(0, 0, 0, 0.75), 0 1px 2px rgba(0, 0, 0, 0.6);
-}
-
-.xmas-film .cap-you {
-  font-size: 14px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
 }
 
 .xmas-film .controls {

@@ -47,7 +47,6 @@ export function useCall({ persona, earlier, greeting, onEnd }: Options) {
   const add = (role: Msg["role"], content: string) => {
     if (content.trim()) setLines((ls) => [...ls, { role, content }]);
   };
-  const lastBy = (role: Msg["role"]) => lines.findLast((l) => l.role === role)?.content;
 
   /** What was said on this call, in the shape and size the server takes. */
   const spoken = () => lines.slice(-HISTORY_MAX).map((l) => ({ role: l.role, content: l.content.slice(0, HISTORY_CHARS) }));
@@ -258,8 +257,7 @@ export function useCall({ persona, earlier, greeting, onEnd }: Options) {
       call.current.sendUserMessage(text.trim());
       return true;
     },
-    theirs: lastBy("assistant"),
-    yours: lastBy("user"),
+    theirs: lines.findLast((l) => l.role === "assistant")?.content,
     moreTime,
     hangUp: () => finish("hung-up"),
   };

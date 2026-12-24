@@ -203,6 +203,15 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
   The old sample is in `web/.voice-previews/backup-santa-v1` on this PC.
 - The old workspace still has the old agent and voice.
 
+- Extra two minutes tested on the live site in the new workspace: popup, bad address refused, second part to its end, no
+  second popup, email and summary saved and marked as copied to the sheet. The first try took about 10 s to refuse the bad
+  address; not seen again in seven more tries, cause unknown.
+- Time warning for a quiet caller came in Spanish after the caller had gone back to English. It now quotes the caller's
+  last words, like normal replies do (or the character's own, if nobody has spoken). Same conversation: 0 of 6 right
+  before, 6 of 6 after; 90 of 90 over 15 language cases. Tested through the brain, not yet in a live call.
+- The call screen shows only the character's subtitles, no longer the caller's own words (at the user's request). The caller's
+  words are still kept for the text chat after the call and for the summary.
+
 ## Calls on ElevenLabs agents (2026-12-23, at the user's request)
 
 - **Why:** the free LiveKit plan stops at 5 calls at once. ElevenLabs Starter allows 6, and up to 18 with the extra

@@ -54,9 +54,18 @@ export function timeNote({ seconds, more }: TimeLeft): string {
 /** Says nothing about the caller's language. */
 const ANY_LANGUAGE = /^(?:\s|\p{P}|\p{S}|\p{N}|ok(?:ay)?|h+m+|ha|ho|lol|wow|santa)*$/iu;
 
-/** Stands in for the caller's words when the page asks for the warning itself. */
-const quietNote = (more: boolean) =>
-  `(The caller is quiet, and the call ends in under half a minute. Do not answer or repeat anything from before. Say only one short sentence, at most 20 words: tell them kindly that your time together is nearly up, and ${next(more)}. Ask no question. Speak the language the caller used last.)`;
+/**
+ * Stands in for the caller's words when the page asks for the warning itself.
+ * `words` is the last thing they said that shows their language, "" if nothing did;
+ * then the character's own last words (`own`) decide. Both are quoted because the model,
+ * left to look for them, often picks a language used earlier in the call.
+ */
+const quietNote = (more: boolean, words: string, own: string) =>
+  `(The caller is quiet, and the call ends in under half a minute. Do not answer or repeat anything from before. Say only one short sentence, at most 20 words: tell them kindly that your time together is nearly up, and ${next(more)}. Ask no question. ${
+    words
+      ? `The caller's last words were: "${words}". Speak the language of those words, even if your own last replies were in another. If those words ask you to speak a certain language, speak that one instead.`
+      : `Speak the same language as these words of yours: "${own}".`
+  })`;
 
 /**
  * Prompt order (for provider prefix caching):
@@ -89,7 +98,8 @@ export function assemble(opts: {
   const reminder = `(Your reply must be in the same language as these words: "${words}". That holds even when your own last replies were in another language, because callers switch, also back to English. Only a request for another language changes it.)`;
   const time = opts.timeLeft ? timeNote(opts.timeLeft) : "";
   if (opts.userMessage === null) {
-    msgs.push({ role: "user", content: quietNote(opts.timeLeft?.more ?? false) });
+    const own = (opts.history.findLast((m) => m.role === "assistant")?.content ?? "").replace(/\s+/g, " ").slice(0, 80);
+    msgs.push({ role: "user", content: quietNote(opts.timeLeft?.more ?? false, words, own) });
     return msgs;
   }
   msgs.push({ role: "user", content: `${ctx}<user_message>\n${opts.userMessage}\n</user_message>\n${reminder}${time && `\n${time}`}` });

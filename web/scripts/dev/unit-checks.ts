@@ -71,5 +71,5 @@ assert.match(ask("Hohoho hahaha hmm"), /these words: "¿Qué tal\?"/);
 const started = Date.now();
 for (const w of ["ho", "ha", "hm", "h", "ok"]) ask(w.repeat(2000) + "x"); // must not take forever
 assert.ok(Date.now() - started < 200);
-assert.match(ask(null, 28), /caller is quiet[^]*note on their screen/);
+assert.match(ask(null, 28), /caller is quiet[^]*note on their screen[^]*last words were: "¿Qué tal\?"/);
 console.log("all unit checks passed");
