@@ -15,6 +15,17 @@ export async function eleven(method: string, path: string, body?: unknown): Prom
   return res.status === 204 ? null : res.json();
 }
 
+/** False when the agent isn't in the workspace the key belongs to. */
+export async function hasAgent(id: string): Promise<boolean> {
+  try {
+    await eleven("GET", `/v1/convai/agents/${id}`);
+    return true;
+  } catch (e) {
+    if (/: HTTP 404 /.test((e as Error).message)) return false;
+    throw e;
+  }
+}
+
 /** Goes through every agent: the API's own name search returned nothing for exact names. */
 export async function findAgent(name: string): Promise<string | null> {
   for (let cursor = ""; ; ) {

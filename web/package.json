@@ -12,6 +12,7 @@
     "ingest": "tsx scripts/ingest.ts",
     "voice": "tsx scripts/design-voice.ts",
     "voice-secrets": "tsx scripts/voice-secrets.ts",
+    "eleven-key": "tsx scripts/eleven-key.ts",
     "voice-agents": "tsx scripts/voice-agents.ts",
     "sheet-connect": "tsx scripts/sheet-connect.ts",
     "sheet-sync": "tsx scripts/sheet-sync.ts",

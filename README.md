@@ -118,6 +118,10 @@ npm --prefix web run voice-agents
 
 ElevenLabs can't reach `localhost`, so a call made on your PC still gets its answers from the online brain.
 
+To use another ElevenLabs workspace or key, copy the key and run `npm --prefix web run eleven-key`; how to run it is
+at the top of `web/scripts/eleven-key.ts`. A voice belongs to one workspace, so design it there again, then run
+`ingest` and `voice-agents` and redeploy.
+
 **Call limits.** ElevenLabs ends every call after 2 minutes. The page then asks for an email address, which gives
 2 more minutes, once per call. The numbers are in `web/src/lib/voice/limits.ts`; run `voice-agents` again after
 changing them. To see the addresses and call summaries:

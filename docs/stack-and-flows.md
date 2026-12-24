@@ -428,7 +428,7 @@ per persona, which is what should let it grow to 1,000 or more. That scale has n
 |---|---|
 | One text answer | About $0.0002, or $0.22 per 1,000 (average of 10 Santa answers) |
 | One voice call | $0.08 a minute: at most $0.16, or $0.32 when extended |
-| ElevenLabs Starter plan | 75 call minutes a month included; 6 calls at once, up to 18 at double price |
+| ElevenLabs Creator plan | 275 call minutes a month included; 10 calls at once, up to 30 at double price |
 
 The text figure was measured on 22 December 2026. The call figures are ElevenLabs' list prices.
 

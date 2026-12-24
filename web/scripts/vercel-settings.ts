@@ -3,6 +3,10 @@
 //
 //   vercel env run -e production -- npm --prefix web run vercel-settings -- <team>/<project> <login name>
 //
+// Only some of them, for example after a key changes (needs no `vercel env run`):
+//
+//   npm --prefix web run vercel-settings -- <team>/<project> <login name> ELEVEN_API_KEY
+//
 // The database address comes from the current project, everything else from
 // web/.env.local. Values go straight to Vercel and are never printed. The sign-in
 // for the new team is kept in a folder of that name in your user folder, made with
@@ -23,18 +27,21 @@ const CONFIG = [
   "SUMMARY_MAX_TOKENS", "CHAT_RATE_LIMIT_PER_MIN",
 ];
 
-const [target = "", loginName = ""] = process.argv.slice(2);
+const [target = "", loginName = "", ...only] = process.argv.slice(2);
+const names = only.length ? only : [...SECRET, ...CONFIG];
 const login = join(homedir(), loginName);
 const [team, project] = target.split("/");
 const SAFE = /^[\w.-]+$/; // these go through a shell
 
 function main() {
   if (!team || !project || !loginName || ![team, project, loginName].every((v) => SAFE.test(v))) {
-    throw new Error("Usage: npm run vercel-settings -- <team>/<project> <login name>");
+    throw new Error("Usage: npm run vercel-settings -- <team>/<project> <login name> [names]");
   }
-  const missing = [...SECRET, ...CONFIG].filter((n) => !process.env[n]);
+  const unknown = names.filter((n) => !SECRET.includes(n) && !CONFIG.includes(n));
+  if (unknown.length) throw new Error(`Not a setting of the site: ${unknown.join(", ")}`);
+  const missing = names.filter((n) => !process.env[n]);
   if (missing.length) throw new Error(`No value for: ${missing.join(", ")}`);
-  if (/@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL!)) {
+  if (names.includes("DATABASE_URL") && /@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL!)) {
     throw new Error("DATABASE_URL is the one on this PC. Start this with `vercel env run -e production --`.");
   }
 
@@ -51,13 +58,18 @@ function main() {
   };
   try {
     vercel("finding the new project", `link --yes --project ${project} --scope ${team}`);
-    for (const name of [...SECRET, ...CONFIG]) {
+    for (const name of names) {
       const type = SECRET.includes(name) ? "secret" : "config";
       vercel(`storing ${name}`, `env add ${name} --environment production --type ${type} --force --yes`, process.env[name]);
       console.log(`${name}: stored (${type})`);
     }
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    try {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    } catch {
+      // Windows may still hold it. It has a short-lived sign-in token in it.
+      console.log(`Delete this folder yourself: ${dir}`);
+    }
   }
   console.log(`Done. ${target} uses these from its next deployment.`);
 }

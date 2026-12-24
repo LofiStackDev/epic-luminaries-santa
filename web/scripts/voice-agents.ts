@@ -9,7 +9,7 @@
 import "./load-env";
 import { db } from "../src/lib/db";
 import { CALL_SECONDS, SILENCE_SECONDS } from "../src/lib/voice/limits";
-import { eleven, findAgent, findSecrets } from "./elevenlabs";
+import { eleven, findAgent, findSecrets, hasAgent } from "./elevenlabs";
 
 type Row = { id: string; slug: string; language: string; greeting: string; voice_id: string; tts_model: string | null; voice_agent_id: string | null };
 
@@ -78,8 +78,9 @@ async function main() {
   for (const p of rows) {
     const config = agentConfig(p, brainUrl, { brain: secrets.brain, bypass: secrets.bypass });
     let id = p.voice_agent_id;
-    if (!id) {
-      // Another database (local or online) may have made it already.
+    if (!id || !(await hasAgent(id))) {
+      // Another database (local or online) may have made it already, or the key is
+      // now for another ElevenLabs workspace.
       id = await findAgent(config.name);
     }
     if (id) await eleven("PATCH", `/v1/convai/agents/${id}`, config);

@@ -191,6 +191,18 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 - **Not tested on a real phone.** The canvas path needs WebCodecs: Chrome and Edge, Safari 16.4 and later, Firefox on
   desktop. Others use the video.
 
+## Calls moved to another ElevenLabs workspace (2026-12-25, at the user's request)
+
+- **Why:** the Starter plan's 30,000 credits ran out on 2026-12-23 at about 20:33 UTC, and every call failed after that.
+- **How to do it again:** `npm run eleven-key -- <team>/<project> <login name>` (run by the person who has the key),
+  design a voice there, `ingest`, `voice-agents`, then redeploy. `voice-agents` makes a new agent when the saved one
+  isn't in the key's workspace. The key before stays in `web/.env.local` as `ELEVEN_API_KEY_OLD`.
+- **Voice:** designed voices can't move between workspaces, and ElevenLabs refuses copied (instant clone) voices in
+  agents with a custom brain. Santa's voice was designed again from the old one's own sample (`eleven_ttv_v4`, the
+  sample as reference audio, `prompt_strength` 0.1). It is now `CXyixfupqzrZP3MMB9NN`: very close, not identical.
+  The old sample is in `web/.voice-previews/backup-santa-v1` on this PC.
+- The old workspace still has the old agent and voice.
+
 ## Calls on ElevenLabs agents (2026-12-23, at the user's request)
 
 - **Why:** the free LiveKit plan stops at 5 calls at once. ElevenLabs Starter allows 6, and up to 18 with the extra
@@ -276,8 +288,10 @@ Offline checks: `npx tsx scripts/dev/unit-checks.ts`, `npx tsx scripts/dev/chunk
 
 ## Open questions / risks
 
-- **ElevenLabs Starter plan** (since 2026-12-23): 75 call minutes and 30,000 credits a month. When they run out,
-  calls fail with a message on the page; typed chat is not affected.
+- **ElevenLabs credits:** Creator plan since 2026-12-25: 131,000 credits a month, listed as 275 call minutes. When
+  they run out, ElevenLabs still hands out call tokens but refuses the call ("The AI agent you are trying to reach
+  is not available"). The page then shows the wishlist page, as after a normal call; it should say the line is busy.
+  Typed chat is not affected.
 - **Email addresses of callers:** stored with call summaries, without an expiry date, and there is no privacy policy
   yet. Many countries restrict collecting a child's data without a parent's consent. Check this before a launch.
 - Speech recognition runs with `multilang_mode` on for multilingual personas. In one live call, Spanish spoken after Bengali was written in Bengali letters, and Santa answered in Bengali. It did not happen again in later recognizer tests with the mode off or on, so the fix is not proven.
